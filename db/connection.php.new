@@ -1,0 +1,229 @@
+<?php
+/**
+ * Database connection and helper functions
+ *
+ * This file establishes the database connection and provides
+ * helper functions for database operations.
+ */
+
+// Include configuration file
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/utilities.php';
+
+// Set error reporting based on config settings
+error_reporting(E_ALL);
+ini_set('display_errors', 0); // Disable error display for production
+ini_set('log_errors', 1);
+ini_set('error_log', PATH_LOGS . '/error.log');
+
+// Create logs directory if it doesn't exist
+if (!file_exists(PATH_LOGS)) {
+    mkdir(PATH_LOGS, 0755, true);
+}
+
+// Initialize connection variable
+$conn = null;
+
+// Attempt to connect to MySQL database
+try {
+    $options = array(
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
+    );
+
+    // First check if MySQL server is running
+    $test_conn = new PDO("mysql:host=" . DB_HOST, DB_USER, DB_PASS, $options);
+    
+    // Check if database exists, create if not
+    $sql = "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '" . DB_NAME . "'";
+    $result = $test_conn->query($sql);
+    
+    if ($result->rowCount() == 0) {
+        // Database doesn't exist, create it
+        $sql = "CREATE DATABASE " . DB_NAME . " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+        $test_conn->exec($sql);
+        error_log("Created database " . DB_NAME);
+    }
+    
+    // Close test connection
+    $test_conn = null;
+    
+    // Connect to the database
+    $conn = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=utf8mb4",
+                    DB_USER,
+                    DB_PASS,
+                    $options);
+                    
+    // Check if required tables exist
+    $required_tables = [
+        'account',
+        'login_attempts',
+        'user_activity_log',
+        'audit_log',
+        'password_reset_tokens',
+        'contact_messages'
+    ];
+    
+    $missing_tables = [];
+    
+    foreach ($required_tables as $table) {
+        $sql = "SHOW TABLES LIKE '$table'";
+        $result = $conn->query($sql);
+        
+        if ($result->rowCount() == 0) {
+            $missing_tables[] = $table;
+        }
+    }
+    
+    if (!empty($missing_tables)) {
+        error_log("Missing tables: " . implode(', ', $missing_tables));
+    }
+    
+} catch(PDOException $e) {
+    error_log("Database Connection Error: " . $e->getMessage());
+    
+    // Don't die, just set $conn to null
+    $conn = null;
+}
+
+// Function to check if database connection is available
+function is_db_connected() {
+    global $conn;
+    return $conn !== null;
+}
+
+// Function to safely execute queries
+function safe_query($sql, $params = array()) {
+    global $conn;
+    
+    if (!is_db_connected()) {
+        error_log("Cannot execute query: Database connection not available");
+        return false;
+    }
+    
+    try {
+        $stmt = $conn->prepare($sql);
+        $stmt->execute($params);
+        return $stmt;
+    } catch(PDOException $e) {
+        error_log("Query Error: " . $e->getMessage());
+        return false;
+    }
+}
+
+// Function to begin transaction
+function begin_transaction() {
+    global $conn;
+    
+    if (!is_db_connected()) {
+        error_log("Cannot begin transaction: Database connection not available");
+        return false;
+    }
+    
+    return $conn->beginTransaction();
+}
+
+// Function to commit transaction
+function commit_transaction() {
+    global $conn;
+    
+    if (!is_db_connected()) {
+        error_log("Cannot commit transaction: Database connection not available");
+        return false;
+    }
+    
+    return $conn->commit();
+}
+
+// Function to rollback transaction
+function rollback_transaction() {
+    global $conn;
+    
+    if (!is_db_connected()) {
+        error_log("Cannot rollback transaction: Database connection not available");
+        return false;
+    }
+    
+    return $conn->rollBack();
+}
+
+// Function to get a single record
+function get_record($sql, $params = array()) {
+    $stmt = safe_query($sql, $params);
+    return $stmt ? $stmt->fetch() : false;
+}
+
+// Function to get multiple records
+function get_records($sql, $params = array()) {
+    $stmt = safe_query($sql, $params);
+    return $stmt ? $stmt->fetchAll() : array();
+}
+
+// Function to insert a record and return the ID
+function insert_record($table, $data) {
+    global $conn;
+    
+    if (!is_db_connected()) {
+        error_log("Cannot insert record: Database connection not available");
+        return false;
+    }
+    
+    try {
+        $columns = implode(', ', array_keys($data));
+        $placeholders = implode(', ', array_fill(0, count($data), '?'));
+        $sql = "INSERT INTO $table ($columns) VALUES ($placeholders)";
+
+        $stmt = $conn->prepare($sql);
+        $stmt->execute(array_values($data));
+
+        return $conn->lastInsertId();
+    } catch(PDOException $e) {
+        error_log("Insert Error: " . $e->getMessage());
+        return false;
+    }
+}
+
+// Function to update a record
+function update_record($table, $data, $where, $where_params = array()) {
+    global $conn;
+    
+    if (!is_db_connected()) {
+        error_log("Cannot update record: Database connection not available");
+        return false;
+    }
+    
+    try {
+        $set_clause = implode('=?, ', array_keys($data)) . '=?';
+        $sql = "UPDATE $table SET $set_clause WHERE $where";
+
+        $params = array_merge(array_values($data), $where_params);
+
+        $stmt = $conn->prepare($sql);
+        return $stmt->execute($params);
+    } catch(PDOException $e) {
+        error_log("Update Error: " . $e->getMessage());
+        return false;
+    }
+}
+
+// Function to delete a record
+function delete_record($table, $where, $params = array()) {
+    global $conn;
+    
+    if (!is_db_connected()) {
+        error_log("Cannot delete record: Database connection not available");
+        return false;
+    }
+    
+    try {
+        $sql = "DELETE FROM $table WHERE $where";
+        $stmt = $conn->prepare($sql);
+        return $stmt->execute($params);
+    } catch(PDOException $e) {
+        error_log("Delete Error: " . $e->getMessage());
+        return false;
+    }
+}
+?>

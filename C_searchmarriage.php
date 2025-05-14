@@ -1,0 +1,135 @@
+<?php
+require_once 'session_check.php';
+require_once 'includes/security.php';
+require_once 'db/connection.php';
+
+// Initialize variables
+$search_results = [];
+$search_term = '';
+$error_message = '';
+
+// Process search form submission
+if(isset($_POST['search']) && !empty($_POST['searchin'])) {
+    $search_term = sanitize_input($_POST['searchin']);
+    
+    try {
+        // Search by marriage ID or names
+        $sql = "SELECT * FROM marriageregistration 
+                WHERE marriage_id = ? 
+                OR husband_name LIKE ? 
+                OR wife_name LIKE ?";
+        
+        $search_pattern = "%{$search_term}%";
+        $stmt = $conn->prepare($sql);
+        $stmt->execute([$search_term, $search_pattern, $search_pattern]);
+        $search_results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        // Log the search activity
+        log_user_activity($_SESSION['user_id'], 'search_marriage', "Searched for: $search_term");
+        
+    } catch (Exception $e) {
+        $error_message = "An error occurred while searching. Please try again.";
+        error_log("Search error: " . $e->getMessage());
+    }
+}
+
+// Include header
+include 'userhead.php';
+?>
+
+<body>
+    <div id="wrapper">
+        <!-- Navigation -->
+        <?php include 'citynavbar.php'; ?>
+        
+        <div id="page-wrapper">
+            <div class="container-fluid">
+                <!-- Page Heading -->
+                <div class="row">
+                    <div class="col-lg-12">
+                        <h1 class="page-header">
+                            <small>Search Marriage</small>
+                        </h1>
+                    </div>
+                </div>
+                <!-- /.row -->
+                
+                <!-- Search Form -->
+                <div class="row">
+                    <div class="col-lg-12">
+                        <form name="search_form" method="post" class="form-inline">
+                            <div class="form-group">
+                                <label for="searchin">Search Marriage: </label>
+                                <input type="text" id="searchin" placeholder="Enter Marriage ID or Names" 
+                                       name="searchin" class="form-control" required style="width:300px;" 
+                                       value="<?php echo htmlspecialchars($search_term); ?>">
+                                <button name="search" class="btn btn-primary" type="submit">
+                                    <i class="fa fa-search"></i> Search
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <?php if(!empty($error_message)): ?>
+                <div class="alert alert-danger">
+                    <?php echo $error_message; ?>
+                </div>
+                <?php endif; ?>
+                
+                <?php if(isset($_POST['search']) && !empty($search_term)): ?>
+                <!-- Search Results -->
+                <div class="panel-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover table-striped" id="dataTables-example">
+                            <thead>
+                                <tr>
+                                    <th class="success">Marriage ID</th>
+                                    <th class="success">Husband Name</th>
+                                    <th class="success">Wife Name</th>
+                                    <th class="success">Marriage Date</th>
+                                    <th class="success">Marriage Place</th>
+                                    <th class="success">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if(empty($search_results)): ?>
+                                <tr>
+                                    <td colspan="6" class="text-center"><b>No Such Marriage Record Found!</b></td>
+                                </tr>
+                                <?php else: ?>
+                                    <?php foreach($search_results as $row): ?>
+                                    <tr>
+                                        <td class="warning"><?php echo htmlspecialchars($row['marriage_id']); ?></td>
+                                        <td class="warning"><?php echo htmlspecialchars($row['husband_name']); ?></td>
+                                        <td class="warning"><?php echo htmlspecialchars($row['wife_name']); ?></td>
+                                        <td class="warning"><?php echo htmlspecialchars($row['marriage_date']); ?></td>
+                                        <td class="warning"><?php echo htmlspecialchars($row['marriage_place']); ?></td>
+                                        <td class="warning">
+                                            <a href="marriagereport.php?id=<?php echo $row['marriage_id']; ?>" class="btn btn-xs btn-info">
+                                                <i class="fa fa-eye"></i> View
+                                            </a>
+                                            <a href="editmarriage.php?id=<?php echo $row['marriage_id']; ?>" class="btn btn-xs btn-warning">
+                                                <i class="fa fa-edit"></i> Edit
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <?php endif; ?>
+                
+                <!-- /.row -->
+            </div>
+            <!-- /.container-fluid -->
+        </div>
+        <!-- /#page-wrapper -->
+    </div>
+    <!-- /#wrapper -->
+    
+    <?php include 'footer.php'; ?>
+</body>
+</html> 

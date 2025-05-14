@@ -1,0 +1,91 @@
+/* Custom CSS fixes for Civil Vital Registration System */
+
+/* Remove bullet points from all navigation menus */
+.navbar-nav,
+.navbar-nav li,
+.dropdown-menu,
+.dropdown-menu li,
+.nav,
+.nav li,
+.sidebar .nav,
+.sidebar .nav li,
+.sidebar ul,
+.sidebar ul li,
+.side-nav,
+.side-nav li,
+.side-nav ul,
+.side-nav ul li,
+ul.nav,
+ul.nav li,
+.nav-second-level,
+.nav-second-level li,
+.nav-third-level,
+.nav-third-level li {
+    list-style: none !important;
+    list-style-type: none !important;
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+}
+
+/* Fix for nav-header items */
+.nav-header {
+    list-style: none !important;
+    list-style-type: none !important;
+    padding: 10px 15px 5px;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #999;
+    margin-top: 15px;
+}
+
+/* Fix for sidebar navigation */
+.sidebar .nav {
+    margin-bottom: 20px;
+}
+
+.sidebar .nav-item {
+    width: 100%;
+}
+
+.sidebar .nav-link {
+    padding: 8px 16px;
+    color: #333;
+    transition: all 0.3s ease;
+}
+
+.sidebar .nav-link:hover {
+    background-color: #f8f9fa;
+}
+
+.sidebar .nav-link.active {
+    background-color: #007bff;
+    color: white;
+}
+
+/* Fix for dropdown menus */
+.dropdown-menu {
+    padding: 0.5rem 0;
+}
+
+.dropdown-item {
+    padding: 0.5rem 1.5rem;
+}
+
+/* Fix for navbar */
+.navbar-nav .nav-link {
+    padding-right: 1rem;
+    padding-left: 1rem;
+}
+
+/* Fix for mobile navigation */
+@media (max-width: 767.98px) {
+    .navbar-nav .nav-item {
+        width: 100%;
+    }
+    
+    .dropdown-menu {
+        border: none;
+        padding-left: 1.5rem;
+    }
+}

@@ -1,0 +1,84 @@
+{
+    "app_name": "Gambella Town CVRS",
+    "app_version": "1.0.0",
+    "app_description": "Civil and Vital Registration System for Gambella Town",
+    "app_author": "Gambella Town Administration",
+    "app_contact": "info@gambellatown.gov.et",
+    "app_url": "http://localhost/webpro",
+    
+    "database": {
+        "host": "localhost",
+        "name": "cvrs_db",
+        "username": "root",
+        "password": "",
+        "charset": "utf8mb4"
+    },
+    
+    "security": {
+        "session_timeout": 1800,
+        "password_min_length": 8,
+        "password_require_special": true,
+        "password_require_number": true,
+        "password_require_uppercase": true,
+        "password_require_lowercase": true,
+        "max_login_attempts": 5,
+        "login_lockout_time": 1800,
+        "token_expiry": 3600
+    },
+    
+    "file_upload": {
+        "max_size": 2097152,
+        "allowed_types": ["jpg", "jpeg", "png", "pdf"],
+        "upload_path": "uploads/",
+        "temp_path": "uploads/temp/"
+    },
+    
+    "logging": {
+        "enabled": true,
+        "log_path": "logs/",
+        "log_level": "info",
+        "log_rotation": "daily",
+        "log_retention_days": 30
+    },
+    
+    "certificate": {
+        "template_path": "templates/certificates/",
+        "output_path": "certificates/",
+        "watermark": "Gambella Town CVRS",
+        "signature_image": "images/signature.png",
+        "stamp_image": "images/stamp.png"
+    },
+    
+    "pagination": {
+        "records_per_page": 10,
+        "max_pages_shown": 5
+    },
+    
+    "notification": {
+        "email_enabled": false,
+        "smtp_host": "",
+        "smtp_port": 587,
+        "smtp_username": "",
+        "smtp_password": "",
+        "smtp_encryption": "tls",
+        "from_email": "noreply@gambellatown.gov.et",
+        "from_name": "Gambella Town CVRS"
+    },
+    
+    "reporting": {
+        "enabled": true,
+        "report_path": "reports/",
+        "default_format": "pdf",
+        "available_formats": ["pdf", "excel", "csv"]
+    },
+    
+    "backup": {
+        "enabled": true,
+        "backup_path": "backups/",
+        "backup_frequency": "daily",
+        "backup_retention_days": 30,
+        "backup_time": "23:00"
+    },
+    
+    "php.validate.executablePath": "C:\\xampp\\php\\php.exe"
+} 

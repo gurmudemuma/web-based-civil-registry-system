@@ -1,0 +1,378 @@
+<?php
+/**
+ * Login page
+ *
+ * This file handles user authentication and login.
+ */
+
+// Initialize variables
+$error = '';
+$username = '';
+$db_connection_error = false;
+
+// Include required files
+require_once 'includes/config.php';
+require_once 'includes/utilities.php';
+
+// Try to include session management
+try {
+    require_once 'includes/session.php';
+} catch (Exception $e) {
+    $error = "Session initialization error. Please try again later.";
+    error_log("Session Error in login_page.php: " . $e->getMessage());
+}
+
+// Try to include database connection
+try {
+    require_once 'db/connection.php';
+} catch (Exception $e) {
+    $db_connection_error = true;
+    $error = "Database connection error. Please try again later or contact the administrator.";
+    error_log("Database Connection Error in login_page.php: " . $e->getMessage());
+}
+
+// Only include security.php if database connection is successful
+if (!$db_connection_error) {
+    try {
+        require_once 'includes/security.php';
+    } catch (Exception $e) {
+        $error = "Security module error. Please try again later.";
+        error_log("Security Module Error in login_page.php: " . $e->getMessage());
+    }
+}
+
+// Check if user is already logged in
+if(function_exists('is_logged_in') && is_logged_in()) {
+    // Redirect based on user type
+    if(function_exists('is_admin') && (is_admin() || is_town_admin())) {
+        header("Location: admin_dashboard.php");
+        exit();
+    } elseif(function_exists('is_kebele_admin') && is_kebele_admin()) {
+        header("Location: kebele_dashboard.php");
+        exit();
+    } else {
+        header("Location: resident_dashboard.php");
+        exit();
+    }
+}
+
+// Check for messages in the URL
+if(isset($_GET['msg'])) {
+    switch($_GET['msg']) {
+        case 'expired':
+            $error = "Your session has expired. Please log in again.";
+            break;
+        case 'security':
+            $error = "Your session was terminated for security reasons. Please log in again.";
+            if(function_exists('log_security_event')) {
+                log_security_event("Session terminated for security reasons", 'warning');
+            }
+            break;
+        case 'unauthorized':
+            $error = "You are not authorized to access that page.";
+            break;
+        case 'logout':
+            $success = "You have been successfully logged out.";
+            break;
+        case 'db_error':
+            $error = "Database connection error. Please try again later or contact the administrator.";
+            break;
+    }
+}
+
+// Process login form
+if ($_SERVER["REQUEST_METHOD"] == "POST" && !$db_connection_error) {
+    // Verify CSRF token if implemented
+    if (function_exists('verify_csrf_token') && isset($_POST['csrf_token']) && !verify_csrf_token($_POST['csrf_token'])) {
+        $error = "Invalid form submission. Please try again.";
+        if(function_exists('log_security_event')) {
+            log_security_event("Invalid CSRF token in login form", 'warning');
+        }
+    } else {
+        $username = isset($_POST['username']) ? sanitize_input($_POST['username']) : '';
+        $password = isset($_POST['password']) ? $_POST['password'] : '';
+
+        if(empty($username) || empty($password)) {
+            $error = "Please enter both username and password";
+        } else {
+            try {
+                // Check for too many login attempts
+                $too_many_attempts = false;
+
+                if(function_exists('check_login_attempts')) {
+                    try {
+                        if(!check_login_attempts($username, $_SERVER['REMOTE_ADDR'])) {
+                            $too_many_attempts = true;
+                        }
+                    } catch (Exception $e) {
+                        // Fallback to file-based login attempt checking
+                        if (function_exists('check_login_attempts_file')) {
+                            if (!check_login_attempts_file($username)) {
+                                $too_many_attempts = true;
+                            }
+                        }
+                    }
+                }
+
+                if($too_many_attempts) {
+                    $error = "Too many failed login attempts. Please try again later.";
+                    if(function_exists('log_security_event')) {
+                        log_security_event("Too many failed login attempts for username: $username", 'warning');
+                    }
+                } else {
+                    // Attempt to get user from database
+                    try {
+                        $sql = "SELECT * FROM account WHERE username = ?";
+                        $stmt = $conn->prepare($sql);
+                        $stmt->execute([$username]);
+                        $user = $stmt->fetch();
+
+                        if($user) {
+                            // Check if account is active
+                            if(isset($user['is_active']) && !$user['is_active']) {
+                                $error = "This account has been deactivated. Please contact the administrator.";
+                                if(function_exists('log_security_event')) {
+                                    log_security_event("Login attempt on inactive account: $username", 'warning');
+                                }
+                            } else {
+                                // Try multiple password verification methods
+                                $password_verified = false;
+
+                                // Try standard password_verify
+                                if(function_exists('verify_password')) {
+                                    $password_verified = verify_password($password, $user['password']);
+                                } else if(function_exists('password_verify')) {
+                                    $password_verified = password_verify($password, $user['password']);
+                                }
+
+                                // If standard verification failed, try other methods
+                                if (!$password_verified) {
+                                    // Try MD5
+                                    $password_verified = (md5($password) === $user['password']);
+
+                                    // Try SHA1
+                                    if (!$password_verified) {
+                                        $password_verified = (sha1($password) === $user['password']);
+                                    }
+
+                                    // Try plain text (only for admin during transition)
+                                    if (!$password_verified && $user['username'] === 'admin') {
+                                        $password_verified = ($password === $user['password']);
+                                    }
+
+                                    // If any alternative method worked, update the password to secure hash
+                                    if ($password_verified) {
+                                        $hashed_password = function_exists('hash_password') ?
+                                            hash_password($password) :
+                                            password_hash($password, PASSWORD_DEFAULT);
+
+                                        $update_sql = "UPDATE account SET password = ? WHERE account_id = ?";
+                                        $update_stmt = $conn->prepare($update_sql);
+                                        $update_stmt->execute([$hashed_password, $user['account_id']]);
+
+                                        // Log the password update
+                                        if(function_exists('log_security_event')) {
+                                            log_security_event("Password updated to secure hash for user: {$user['username']}", 'info');
+                                        }
+                                    }
+                                }
+
+                                if($password_verified) {
+                                    // Log successful login attempt
+                                    if(function_exists('log_login_attempt')) {
+                                        log_login_attempt($username, $_SERVER['REMOTE_ADDR'], true);
+                                    }
+
+                                    // Password is correct, create session
+                                    $_SESSION['user_id'] = $user['account_id'];
+                                    $_SESSION['username'] = $user['username'];
+                                    $_SESSION['user_type'] = $user['user_type'];
+                                    $_SESSION['fname'] = $user['fname'] ?? '';
+                                    $_SESSION['lname'] = $user['lname'] ?? '';
+
+                                    if(function_exists('create_session_fingerprint')) {
+                                        $_SESSION['fingerprint'] = create_session_fingerprint();
+                                    }
+
+                                    $_SESSION['created'] = time();
+                                    $_SESSION['last_activity'] = time();
+
+                                    // Update last login time in database
+                                    try {
+                                        $update_sql = "UPDATE account SET last_login = NOW() WHERE account_id = ?";
+                                        $update_stmt = $conn->prepare($update_sql);
+                                        $update_stmt->execute([$user['account_id']]);
+                                    } catch (Exception $e) {
+                                        // Non-critical error, just log it
+                                        error_log("Error updating last login time: " . $e->getMessage());
+                                    }
+
+                                    // Log user activity
+                                    if(function_exists('log_user_activity')) {
+                                        log_user_activity($user['account_id'], 'login', 'User logged in');
+                                    }
+
+                                    if(function_exists('log_security_event')) {
+                                        log_security_event("Successful login for user: $username", 'info');
+                                    }
+
+                                    // Redirect based on user type
+                                    if(isset($user['user_type'])) {
+                                        switch($user['user_type']) {
+                                            case 'admin':
+                                                header("Location: admin_dashboard.php");
+                                                exit();
+                                            case 'town_admin':
+                                                header("Location: town_dashboard.php");
+                                                exit();
+                                            case 'kebele_admin':
+                                                header("Location: kebele_dashboard.php");
+                                                exit();
+                                            case 'resident':
+                                                header("Location: resident_dashboard.php");
+                                                exit();
+                                            default:
+                                                header("Location: index.php");
+                                                exit();
+                                        }
+                                    } else {
+                                        header("Location: index.php");
+                                        exit();
+                                    }
+                                } else {
+                                    // Log failed login attempt
+                                    if(function_exists('log_login_attempt')) {
+                                        log_login_attempt($username, $_SERVER['REMOTE_ADDR'], false);
+                                    }
+
+                                    if(function_exists('log_security_event')) {
+                                        log_security_event("Failed login attempt for username: $username", 'warning');
+                                    }
+
+                                    $error = "Invalid username or password";
+                                }
+                            }
+                        } else {
+                            // User not found
+                            if(function_exists('log_security_event')) {
+                                log_security_event("Login attempt with non-existent username: $username", 'warning');
+                            }
+
+                            $error = "Invalid username or password";
+                        }
+                    } catch(PDOException $e) {
+                        error_log("Login Error: " . $e->getMessage());
+                        $error = "An error occurred during login. Please try again.";
+                    }
+                }
+            } catch(Exception $e) {
+                error_log("Login Process Error: " . $e->getMessage());
+                $error = "An error occurred during login. Please try again.";
+            }
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - CVRS</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="css/modern-business.css" rel="stylesheet">
+    <link href="font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css">
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-header img {
+            max-width: 150px;
+            margin-bottom: 20px;
+        }
+        .db-error-notice {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .db-fix-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 5px 10px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="login-container">
+            <div class="login-header">
+                <img src="images/logo.gif" alt="Logo">
+                <h2>Login to CVRS</h2>
+            </div>
+
+            <?php if($db_connection_error): ?>
+            <div class="db-error-notice">
+                <strong>Database Connection Error</strong>
+                <p>The system cannot connect to the database. This might be because:</p>
+                <ul style="text-align: left;">
+                    <li>The database server is not running</li>
+                    <li>The database credentials are incorrect</li>
+                    <li>The database or required tables don't exist</li>
+                </ul>
+                <a href="db_fix.php" class="db-fix-link">Fix Database Issues</a>
+            </div>
+            <?php endif; ?>
+
+            <?php if(!empty($error)): ?>
+                <div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div>
+            <?php endif; ?>
+
+            <?php if(isset($success)): ?>
+                <div class="alert alert-success"><?php echo htmlspecialchars($success); ?></div>
+            <?php endif; ?>
+
+            <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
+                <!-- CSRF Protection -->
+                <?php if(function_exists('generate_csrf_token')): ?>
+                <input type="hidden" name="csrf_token" value="<?php echo generate_csrf_token(); ?>">
+                <?php endif; ?>
+
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" class="form-control" required
+                           value="<?php echo htmlspecialchars($username); ?>">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary btn-block">Login</button>
+                </div>
+            </form>
+
+            <div class="text-center">
+                <a href="index.php">Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+</body>
+</html>

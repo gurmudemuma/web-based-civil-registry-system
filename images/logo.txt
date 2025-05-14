@@ -1,0 +1,9 @@
+This is a placeholder for the system logo.
+
+To add a custom logo:
+1. Go to System Settings (if you're an admin)
+2. Or use the Image Upload form
+3. Upload your logo image
+4. Set it as the system logo
+
+The recommended logo size is 200x60 pixels.
