@@ -289,6 +289,7 @@
                             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
                                 <a class="dropdown-item" href="profile.php">My Profile</a>
                                 <a class="dropdown-item" href="change_password.php">Change Password</a>
+                                <a class="dropdown-item" href="session_management.php">Session Management</a>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item" href="enhanced_logout.php">Logout</a>
                             </div>

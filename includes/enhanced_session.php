@@ -9,6 +9,7 @@
 // Include required files
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/utilities.php';
+require_once __DIR__ . '/db_session_handler.php';
 
 // Session management class
 class SessionManager {
@@ -35,6 +36,8 @@ class SessionManager {
             return;
         }
 
+        global $db;
+
         // Set secure session parameters
         ini_set('session.cookie_httponly', 1);
         ini_set('session.use_only_cookies', 1);
@@ -45,6 +48,23 @@ class SessionManager {
 
         // Set session name
         session_name(SESSION_NAME);
+
+        // Initialize database session handler if database is connected
+        if ($db && $db->isConnected()) {
+            try {
+                // Create session handler
+                $session_handler = new DatabaseSessionHandler($db, SESSION_LIFETIME);
+
+                // Create sessions table if it doesn't exist
+                $session_handler->createSessionsTable();
+
+                // Set the session handler
+                session_set_save_handler($session_handler, true);
+            } catch (Exception $e) {
+                error_log("Failed to initialize database session handler: " . $e->getMessage());
+                // Fall back to default session handler
+            }
+        }
 
         // Start or resume session
         if (session_status() === PHP_SESSION_NONE) {
@@ -77,11 +97,22 @@ class SessionManager {
                 if ($_SESSION['fingerprint'] !== $current_fingerprint) {
                     // Possible session hijacking attempt
                     $this->destroy('security');
+                    log_security_event("Possible session hijacking attempt for user ID: " . $_SESSION['user_id'], 'warning');
                 }
             }
 
             // Load user data
             $this->loadUserData();
+
+            // Update session activity in database
+            if ($db && $db->isConnected() && function_exists('session_id')) {
+                try {
+                    $session_handler = new DatabaseSessionHandler($db, SESSION_LIFETIME);
+                    $session_handler->updateActivity(session_id());
+                } catch (Exception $e) {
+                    error_log("Failed to update session activity: " . $e->getMessage());
+                }
+            }
         }
 
         $this->initialized = true;
@@ -100,8 +131,9 @@ class SessionManager {
             return;
         }
 
-        // Load user data from database if needed
-        // For now, just use session data
+        global $db;
+
+        // Initialize with session data
         $this->user_data = [
             'user_id' => $_SESSION['user_id'],
             'username' => $_SESSION['username'] ?? '',
@@ -109,6 +141,46 @@ class SessionManager {
             'fname' => $_SESSION['fname'] ?? '',
             'lname' => $_SESSION['lname'] ?? ''
         ];
+
+        // Load fresh user data from database if connected
+        if ($db && $db->isConnected()) {
+            try {
+                $sql = "SELECT account_id, username, user_type, fname, lname, email, status,
+                        town_id, kebele_id, last_login
+                        FROM account WHERE account_id = ?";
+                $user = $db->getRecord($sql, [$_SESSION['user_id']]);
+
+                if ($user) {
+                    // Update user data with fresh database data
+                    $this->user_data = [
+                        'user_id' => $user['account_id'],
+                        'username' => $user['username'],
+                        'user_type' => $user['user_type'],
+                        'fname' => $user['fname'] ?? '',
+                        'lname' => $user['lname'] ?? '',
+                        'email' => $user['email'] ?? '',
+                        'status' => $user['status'] ?? '',
+                        'town_id' => $user['town_id'] ?? null,
+                        'kebele_id' => $user['kebele_id'] ?? null,
+                        'last_login' => $user['last_login'] ?? null
+                    ];
+
+                    // Check if account is still active
+                    if (isset($user['status']) && $user['status'] !== 'active') {
+                        // Account has been deactivated, destroy session
+                        $this->destroy('deactivated');
+                        log_security_event("Session destroyed for deactivated account: " . $user['username'], 'warning');
+                    }
+                } else {
+                    // User no longer exists in database, destroy session
+                    $this->destroy('deleted');
+                    log_security_event("Session destroyed for deleted user ID: " . $_SESSION['user_id'], 'warning');
+                }
+            } catch (Exception $e) {
+                error_log("Failed to load user data: " . $e->getMessage());
+                // Continue with session data
+            }
+        }
     }
 
     // Destroy session
@@ -250,6 +322,145 @@ class SessionManager {
             return "<div class='alert alert-{$flash['type']}'>{$flash['message']}</div>";
         }
         return '';
+    }
+
+    /**
+     * Get active sessions for the current user
+     *
+     * @return array Active sessions
+     */
+    public function getActiveSessions() {
+        global $db;
+
+        if (!$this->isLoggedIn() || !$db || !$db->isConnected()) {
+            return [];
+        }
+
+        try {
+            $session_handler = new DatabaseSessionHandler($db, SESSION_LIFETIME);
+            return $session_handler->getActiveSessions($this->getUserId());
+        } catch (Exception $e) {
+            error_log("Failed to get active sessions: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Destroy all other sessions for the current user
+     *
+     * @return bool True on success, false on failure
+     */
+    public function destroyOtherSessions() {
+        global $db;
+
+        if (!$this->isLoggedIn() || !$db || !$db->isConnected() || !function_exists('session_id')) {
+            return false;
+        }
+
+        try {
+            $session_handler = new DatabaseSessionHandler($db, SESSION_LIFETIME);
+            $result = $session_handler->destroyOtherSessions($this->getUserId(), session_id());
+
+            if ($result) {
+                log_security_event("All other sessions destroyed for user ID: " . $this->getUserId(), 'info');
+            }
+
+            return $result;
+        } catch (Exception $e) {
+            error_log("Failed to destroy other sessions: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Get user's town ID
+     *
+     * @return int|null Town ID
+     */
+    public function getTownId() {
+        return $this->user_data['town_id'] ?? null;
+    }
+
+    /**
+     * Get user's kebele ID
+     *
+     * @return int|null Kebele ID
+     */
+    public function getKebeleId() {
+        return $this->user_data['kebele_id'] ?? null;
+    }
+
+    /**
+     * Get user's email
+     *
+     * @return string|null Email
+     */
+    public function getUserEmail() {
+        return $this->user_data['email'] ?? null;
+    }
+
+    /**
+     * Get user's first name
+     *
+     * @return string|null First name
+     */
+    public function getUserFirstName() {
+        return $this->user_data['fname'] ?? null;
+    }
+
+    /**
+     * Get user's last name
+     *
+     * @return string|null Last name
+     */
+    public function getUserLastName() {
+        return $this->user_data['lname'] ?? null;
+    }
+
+    /**
+     * Get user's status
+     *
+     * @return string|null Status
+     */
+    public function getUserStatus() {
+        return $this->user_data['status'] ?? null;
+    }
+
+    /**
+     * Get user's last login time
+     *
+     * @return string|null Last login time
+     */
+    public function getLastLogin() {
+        return $this->user_data['last_login'] ?? null;
+    }
+
+    /**
+     * Check if session is valid
+     *
+     * @return bool True if session is valid, false otherwise
+     */
+    public function isSessionValid() {
+        if (!$this->isLoggedIn()) {
+            return false;
+        }
+
+        // Check if session has expired
+        if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > SESSION_LIFETIME)) {
+            return false;
+        }
+
+        // Verify session fingerprint
+        if (!isset($_SESSION['fingerprint'])) {
+            return false;
+        }
+
+        $current_fingerprint = $this->createFingerprint();
+        if ($_SESSION['fingerprint'] !== $current_fingerprint) {
+            return false;
+        }
+
+        return true;
     }
 }
 
