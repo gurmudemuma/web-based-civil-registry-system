@@ -29,19 +29,29 @@ include 'usernavbar.php';
 </div>
 <!-- Page Heading -->
 <div class="row">
-<form  method="post" enctype="multipart/form-data">  
-    <?php 
+<form  method="post" enctype="multipart/form-data">
+    <?php
 
 
 $child_id=$_GET['id'];
-$con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
+// Include the configuration file if not already included
+if (!defined('DB_NAME')) {
+    require_once 'includes/config.php';
+}
+
+try {
+    $pdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+    // Database selected in PDO connection string
     $sql="select * from birthregistration where child_id='$child_id'";
-    $res=mysql_query($sql);
-    $row=mysql_fetch_assoc($res);
+    $res = $pdo->query($sql);
+    $row = $res->fetch(PDO::FETCH_ASSOC);
     if (isset($_POST['submit'])) {
-        
-  $fname=$_POST['fname']; 
+
+  $fname=$_POST['fname'];
   $mname=$_POST['mname'];
   $lname=$_POST['lname'];
   $child_sex= $_POST['child_sex'];
@@ -51,25 +61,33 @@ $con=mysql_connect('localhost','root','');
    $family_religion =$_POST['freligion'];
   $Father_Occupation=$_POST['foccup'];
   $Mother_Occupation=$_POST['moccup'];
-    $con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
-       $id=$_GET['id'];  
-      
-     $res=mysql_query("update `birthregistration` SET fname='$fname',mname='$mname',lname='$lname',sex='$child_sex',
-      place_of_birth='$Place_of_Birth',birth_weight='$Birth_Weight',mother_name='$Mother_Name',
-      freligion='$family_religion',father_occupation='$Father_Occupation',mother_occupation='$Mother_Occupation' where child_id='$id'"); 
-if ($res>0) {
+    // Include the configuration file if not already included
+  if (!defined('DB_NAME')) {
+      require_once 'includes/config.php';
+  }
+
+  try {
+      $pdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+      $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  } catch (PDOException $e) {
+      die("Connection failed: " . $e->getMessage());
+  }
+    // Database selected in PDO connection string
+       $id=$_GET['id'];
+
+     $res = $pdo->query("update `birthregistration` SET fname='$fname'");
+if ($res) {
 
     ?>
     <div class="alert alert-success">Birth Infromation Updated Successfully!</div>
-<?php 
+<?php
 }else{
-  echo mysql_error();
+  echo $pdo->errorInfo()[2];
     ?>
     <div class="alert alert-danger">Birth Infromation Updating Faild!</div>
 <?php
 }
-} 
+}
 ?>
 
 
@@ -113,10 +131,10 @@ if ($res>0) {
 
 <option>Accounting / Finance</option>
 <option>Administrative / Clerical</option>
-<option>Computers / Telecommunication</option> 
+<option>Computers / Telecommunication</option>
 <option>Construction
-<option>Customer Service 
-<option>Design 
+<option>Customer Service
+<option>Design
 <option>Engineering / Technical </option>
 <option>General Services, Cleaning </option>
 <option>Healthcare / Medical </option>
@@ -135,7 +153,7 @@ if ($res>0) {
 <option>Security </option>
 <option>Skilled labour / Trades </option>
 <option>Travel, Leisure / Tourism </option>
-                          
+
                             </select><br>
  <label>Mother's Occupation</label>
                                    <select class="form-control" value="<?php echo $row['mother_occupation'];?>"required="required" name="moccup"  style="width:300px;">
@@ -143,10 +161,10 @@ if ($res>0) {
 
 <option>Accounting / Finance</option>
 <option>Administrative / Clerical</option>
-<option>Computers / Telecommunication</option> 
+<option>Computers / Telecommunication</option>
 <option>Construction
-<option>Customer Service 
-<option>Design 
+<option>Customer Service
+<option>Design
 <option>Engineering / Technical </option>
 <option>General Services, Cleaning </option>
 <option>Healthcare / Medical </option>
@@ -165,7 +183,7 @@ if ($res>0) {
 <option>Security </option>
 <option>Skilled labour / Trades </option>
 <option>Travel, Leisure / Tourism </option>
-                          
+
                             </select><br>
 <br>
 <br>
@@ -182,7 +200,7 @@ if ($res>0) {
 <br>
 
 </div>
-    
+
 </form>
 
 

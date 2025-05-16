@@ -39,11 +39,16 @@ include 'usernavbar.php';
   $Informant_FullName=$_POST['informantname'];
   $Summray_Death=$_POST['deathsum'];
 
-    $con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
+    try {
+    $con = new PDO("mysql:host=" . 'localhost' . ";dbname=" . $db_name, 'root', '');
+    $con->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+    // Database selected in PDO connection string
        $id=$_GET['id'];  
       
- $res=mysql_query("update `deathregistration` SET place_of_death='$Death_place',date_of_death='$Death_date',informant_name='$Informant_FullName',summery_of_death='$Summray_Death' where resident_id='$id'"); 
+ $res = $pdo->query("update `deathregistration` SET place_of_death='$Death_place'); 
 if ($res>0) {
     ?>
     <div class="alert alert-success">Death Infromation Updated Successfully!</div>
@@ -55,11 +60,16 @@ if ($res>0) {
 }
 }
 $id=$_GET['id'];
-$con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
+try {
+    $con = new PDO("mysql:host=" . 'localhost' . ";dbname=" . $db_name, 'root', '');
+    $con->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+    // Database selected in PDO connection string
     $sql="select * from deathregistration where resident_id='$id'";
-    $res=mysql_query($sql);
-    $row=mysql_fetch_assoc($res); 
+    $res = $pdo->query($sql);
+    $row = $res->fetch(PDO::FETCH_ASSOC); 
 ?>
 
 

@@ -19,5 +19,5 @@ if ($session->isLoggedIn()) {
 }
 
 // Redirect to login page
-redirect('enhanced_login.php?msg=logout');
+redirect('login_page.php?msg=logout');
 ?>

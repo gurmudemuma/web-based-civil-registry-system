@@ -10,7 +10,7 @@ require_once 'includes/init.php';
 
 // Check if user is logged in and has kebele admin role
 if (!$session->isLoggedIn() || (!$session->isAdmin() && !$session->isTownAdmin() && !$session->isKebeleAdmin())) {
-    redirect('enhanced_login.php?msg=unauthorized');
+    redirect('login_page.php?msg=unauthorized');
 }
 
 // Set page title

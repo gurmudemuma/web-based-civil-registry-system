@@ -12,7 +12,7 @@ if (!defined('SYSTEM_NAME')) {
 
 // Check if user is logged in and is a town admin
 if (!isset($session) || !$session->isLoggedIn() || !$session->isTownAdmin()) {
-    redirect('enhanced_login.php?msg=unauthorized');
+    redirect('login_page.php?msg=unauthorized');
 }
 
 // Get user information

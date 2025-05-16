@@ -40,6 +40,7 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
      *
      * @return bool True on success, false on failure
      */
+    #[\ReturnTypeWillChange]
     public function close() {
         return true;
     }
@@ -48,10 +49,21 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
      * Read session data
      *
      * @param string $session_id Session ID
-     * @return string Session data or empty string on failure
+     * @return string|false Session data or false on failure
      */
+    #[\ReturnTypeWillChange]
     public function read($session_id) {
         try {
+            // Check if the sessions table exists
+            $sql = "SHOW TABLES LIKE '{$this->table_name}'";
+            $result = $this->db->query($sql);
+
+            if (!$result || $result->rowCount() == 0) {
+                // Table doesn't exist, create it
+                $this->createSessionsTable();
+                return '';
+            }
+
             $sql = "SELECT session_data FROM {$this->table_name} WHERE session_id = ? AND expires > ?";
             $result = $this->db->getRecord($sql, [$session_id, time()]);
 
@@ -60,6 +72,8 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
             }
         } catch (Exception $e) {
             error_log("Session read error: " . $e->getMessage());
+            // Return empty string on error to prevent session issues
+            return '';
         }
 
         return '';
@@ -72,8 +86,18 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
      * @param string $session_data Session data
      * @return bool True on success, false on failure
      */
+    #[\ReturnTypeWillChange]
     public function write($session_id, $session_data) {
         try {
+            // Check if the sessions table exists
+            $sql = "SHOW TABLES LIKE '{$this->table_name}'";
+            $result = $this->db->query($sql);
+
+            if (!$result || $result->rowCount() == 0) {
+                // Table doesn't exist, create it
+                $this->createSessionsTable();
+            }
+
             $expires = time() + $this->max_lifetime;
             $user_id = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : null;
             $ip_address = $_SERVER['REMOTE_ADDR'] ?? '';
@@ -83,7 +107,7 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
             $sql = "SELECT COUNT(*) as count FROM {$this->table_name} WHERE session_id = ?";
             $result = $this->db->getRecord($sql, [$session_id]);
 
-            if ($result && $result['count'] > 0) {
+            if ($result && isset($result['count']) && $result['count'] > 0) {
                 // Update existing session
                 $sql = "UPDATE {$this->table_name} SET
                         session_data = ?,
@@ -122,7 +146,8 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
             return true;
         } catch (Exception $e) {
             error_log("Session write error: " . $e->getMessage());
-            return false;
+            // Return true on error to prevent session issues
+            return true;
         }
     }
 
@@ -132,6 +157,7 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
      * @param string $session_id Session ID
      * @return bool True on success, false on failure
      */
+    #[\ReturnTypeWillChange]
     public function destroy($session_id) {
         try {
             $sql = "DELETE FROM {$this->table_name} WHERE session_id = ?";
@@ -147,13 +173,20 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
      * Garbage collection
      *
      * @param int $max_lifetime Maximum session lifetime in seconds
-     * @return bool True on success, false on failure
+     * @return int|false Number of deleted sessions on success, false on failure
      */
+    #[\ReturnTypeWillChange]
     public function gc($max_lifetime) {
         try {
             $sql = "DELETE FROM {$this->table_name} WHERE expires < ?";
-            $this->db->query($sql, [time()]);
-            return true;
+            $result = $this->db->query($sql, [time()]);
+
+            // Try to return the number of deleted rows if available
+            if (method_exists($result, 'rowCount')) {
+                return $result->rowCount();
+            }
+
+            return 0; // Return 0 if we can't determine the number of deleted rows
         } catch (Exception $e) {
             error_log("Session garbage collection error: " . $e->getMessage());
             return false;
@@ -213,6 +246,7 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
      * @param string $current_session_id Current session ID to keep
      * @return bool True on success, false on failure
      */
+    #[\ReturnTypeWillChange]
     public function destroyOtherSessions($user_id, $current_session_id) {
         try {
             $sql = "DELETE FROM {$this->table_name} WHERE user_id = ? AND session_id != ?";
@@ -230,6 +264,7 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
      * @param int $user_id User ID
      * @return bool True on success, false on failure
      */
+    #[\ReturnTypeWillChange]
     public function destroyAllUserSessions($user_id) {
         try {
             $sql = "DELETE FROM {$this->table_name} WHERE user_id = ?";

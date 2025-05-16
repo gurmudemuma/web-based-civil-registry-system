@@ -1,0 +1,200 @@
+<?php
+/**
+ * Debug Login Process
+ * 
+ * This script debugs the login process by showing each step of the verification.
+ */
+
+// Set error reporting
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
+// Include required files
+require_once 'includes/config.php';
+require_once 'includes/utilities.php';
+require_once 'db/enhanced_connection.php'; // Use enhanced_connection.php instead of connection.php
+require_once 'includes/enhanced_security.php'; // Use enhanced_security.php instead of security.php
+
+// Set the admin username and password
+$username = 'admin';
+$password = 'Admin@123'; // Updated to match the expected password
+
+echo "<h1>Login Debug Process</h1>";
+
+echo "<div style='background-color: #d9edf7; color: #31708f; padding: 15px; border-radius: 4px; margin-bottom: 15px;'>";
+echo "<strong>Testing login for:</strong><br>";
+echo "Username: " . htmlspecialchars($username) . "<br>";
+echo "Password: " . htmlspecialchars($password) . "<br>";
+echo "</div>";
+
+// Step 1: Check if user exists
+echo "<h2>Step 1: Check if user exists</h2>";
+try {
+    // Use the global $db object from enhanced_connection.php
+    $sql = "SELECT * FROM account WHERE username = ?";
+    $user = $db->getRecord($sql, [$username]);
+    
+    if ($user) {
+        echo "<div style='background-color: #dff0d8; color: #3c763d; padding: 15px; border-radius: 4px;'>";
+        echo "<strong>Success!</strong> User found in database.<br>";
+        echo "User ID: " . htmlspecialchars($user['account_id']) . "<br>";
+        echo "Username: " . htmlspecialchars($user['username']) . "<br>";
+        echo "User Type: " . htmlspecialchars($user['user_type']) . "<br>";
+        echo "Password Hash: " . htmlspecialchars($user['password']) . "<br>";
+        echo "</div>";
+    } else {
+        echo "<div style='background-color: #f2dede; color: #a94442; padding: 15px; border-radius: 4px;'>";
+        echo "<strong>Error!</strong> User not found in database.";
+        echo "</div>";
+        exit;
+    }
+} catch (Exception $e) {
+    echo "<div style='background-color: #f2dede; color: #a94442; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>Database Error!</strong> " . $e->getMessage();
+    echo "</div>";
+    exit;
+}
+
+// Step 2: Verify password
+echo "<h2>Step 2: Verify password</h2>";
+$password_verified = false;
+
+// Use the SecurityManager instance from enhanced_security.php
+global $security;
+
+// Try standard password_verify function
+$password_verified = $security->verifyPassword($password, $user['password']);
+echo "<div style='background-color: " . ($password_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($password_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px;'>";
+echo "<strong>" . ($password_verified ? 'Success!' : 'Failed!') . "</strong> Security->verifyPassword() function: " . ($password_verified ? 'PASSED' : 'FAILED') . "<br>";
+echo "</div>";
+
+// If standard verification failed, try other methods
+if (!$password_verified) {
+    echo "<h3>Trying alternative verification methods:</h3>";
+    
+    // Try standard password_verify
+    $std_verified = password_verify($password, $user['password']);
+    echo "<div style='background-color: " . ($std_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($std_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>" . ($std_verified ? 'Success!' : 'Failed!') . "</strong> Standard password_verify() function: " . ($std_verified ? 'PASSED' : 'FAILED') . "<br>";
+    echo "Password info: <pre>" . print_r(password_get_info($user['password']), true) . "</pre>";
+    echo "</div>";
+    
+    // Try MD5
+    $md5_verified = (md5($password) === $user['password']);
+    echo "<div style='background-color: " . ($md5_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($md5_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>" . ($md5_verified ? 'Success!' : 'Failed!') . "</strong> MD5 verification: " . ($md5_verified ? 'PASSED' : 'FAILED') . "<br>";
+    echo "MD5 Hash of '$password': " . md5($password) . "<br>";
+    echo "</div>";
+    
+    // Try SHA1
+    $sha1_verified = (sha1($password) === $user['password']);
+    echo "<div style='background-color: " . ($sha1_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($sha1_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>" . ($sha1_verified ? 'Success!' : 'Failed!') . "</strong> SHA1 verification: " . ($sha1_verified ? 'PASSED' : 'FAILED') . "<br>";
+    echo "SHA1 Hash of '$password': " . sha1($password) . "<br>";
+    echo "</div>";
+    
+    // Try direct comparison (plain text)
+    $plain_verified = ($password === $user['password']);
+    echo "<div style='background-color: " . ($plain_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($plain_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>" . ($plain_verified ? 'Success!' : 'Failed!') . "</strong> Plain text verification: " . ($plain_verified ? 'PASSED' : 'FAILED') . "<br>";
+    echo "</div>";
+    
+    // Update password_verified flag if any method succeeded
+    $password_verified = $std_verified || $md5_verified || $sha1_verified || $plain_verified;
+}
+
+// Step 3: Simulate login process
+echo "<h2>Step 3: Simulate login process</h2>";
+if ($password_verified) {
+    echo "<div style='background-color: #dff0d8; color: #3c763d; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>Success!</strong> Password verification passed.<br>";
+    echo "User would be logged in and redirected to the appropriate page.";
+    echo "</div>";
+    
+    // Show session variables that would be set
+    echo "<div style='background-color: #d9edf7; color: #31708f; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>Session variables that would be set:</strong><br>";
+    echo "user_id: " . htmlspecialchars($user['account_id']) . "<br>";
+    echo "username: " . htmlspecialchars($user['username']) . "<br>";
+    echo "user_type: " . htmlspecialchars($user['user_type']) . "<br>";
+    echo "fname: " . htmlspecialchars($user['fname'] ?? '') . "<br>";
+    echo "lname: " . htmlspecialchars($user['lname'] ?? '') . "<br>";
+    echo "fingerprint: [Session fingerprint would be generated]<br>";
+    echo "created: [Current timestamp]<br>";
+    echo "last_activity: [Current timestamp]<br>";
+    echo "</div>";
+    
+    // Step 4: Test actual login
+    echo "<h2>Step 4: Test actual login</h2>";
+    
+    // Include session management
+    require_once 'includes/enhanced_session.php';
+    
+    // Create user session
+    global $session;
+    $session_created = $session->createUserSession($user);
+    
+    echo "<div style='background-color: " . ($session_created ? '#dff0d8' : '#f2dede') . "; color: " . ($session_created ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>" . ($session_created ? 'Success!' : 'Failed!') . "</strong> Session creation: " . ($session_created ? 'PASSED' : 'FAILED') . "<br>";
+    echo "Is logged in: " . ($session->isLoggedIn() ? 'Yes' : 'No') . "<br>";
+    echo "User ID: " . $session->getUserId() . "<br>";
+    echo "User Type: " . $session->getUserType() . "<br>";
+    echo "Is Admin: " . ($session->isAdmin() ? 'Yes' : 'No') . "<br>";
+    echo "</div>";
+    
+    // Show session data
+    echo "<div style='background-color: #d9edf7; color: #31708f; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>Current Session Data:</strong><br>";
+    echo "<pre>" . print_r($_SESSION, true) . "</pre>";
+    echo "</div>";
+    
+    // Step 5: Test redirection
+    echo "<h2>Step 5: Test redirection</h2>";
+    
+    // Determine redirect URL based on user type
+    $redirect_url = 'index.php';
+    if (isset($user['user_type'])) {
+        switch ($user['user_type']) {
+            case 'admin':
+                $redirect_url = 'admin_dashboard.php';
+                break;
+            case 'town_admin':
+                $redirect_url = 'town_dashboard.php';
+                break;
+            case 'kebele_admin':
+                $redirect_url = 'kebele_dashboard.php';
+                break;
+            case 'resident':
+                $redirect_url = 'resident_dashboard.php';
+                break;
+        }
+    }
+    
+    echo "<div style='background-color: #dff0d8; color: #3c763d; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>Redirection:</strong><br>";
+    echo "User would be redirected to: " . htmlspecialchars($redirect_url) . "<br>";
+    echo "</div>";
+    
+    // Provide manual navigation links
+    echo "<div style='margin-top: 15px;'>";
+    echo "<a href='" . htmlspecialchars($redirect_url) . "' style='background-color: #337ab7; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; display: inline-block; margin-right: 10px;'>Go to Dashboard</a>";
+    echo "<a href='login_page.php' style='background-color: #5cb85c; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; display: inline-block;'>Go to Login Page</a>";
+    echo "</div>";
+} else {
+    echo "<div style='background-color: #f2dede; color: #a94442; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>Error!</strong> All password verification methods failed.<br>";
+    echo "User would see 'Invalid username or password' message.";
+    echo "</div>";
+    
+    // Provide link to login page
+    echo "<div style='margin-top: 15px;'>";
+    echo "<a href='login_page.php' style='background-color: #337ab7; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px;'>Go to Login Page</a>";
+    echo "</div>";
+}
+
+// Security reminder
+echo "<div style='background-color: #fcf8e3; color: #8a6d3b; padding: 15px; border-radius: 4px; margin-top: 15px;'>";
+echo "<strong>Security Notice:</strong> Remember to delete this file after use.";
+echo "</div>";
+?>

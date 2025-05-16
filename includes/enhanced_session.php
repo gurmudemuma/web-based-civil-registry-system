@@ -88,8 +88,9 @@ class SessionManager {
             $_SESSION['created'] = time();
         }
 
-        // Verify session fingerprint to prevent session hijacking
+        // Check if user is logged in via session
         if (isset($_SESSION['user_id'])) {
+            // Verify session fingerprint to prevent session hijacking
             if (!isset($_SESSION['fingerprint'])) {
                 $_SESSION['fingerprint'] = $this->createFingerprint();
             } else {
@@ -113,6 +114,10 @@ class SessionManager {
                     error_log("Failed to update session activity: " . $e->getMessage());
                 }
             }
+        }
+        // If user is not logged in via session, check for "Remember Me" cookie
+        elseif (isset($_COOKIE['remember_token']) && $db && $db->isConnected()) {
+            $this->loginWithRememberToken($_COOKIE['remember_token']);
         }
 
         $this->initialized = true;
@@ -145,8 +150,8 @@ class SessionManager {
         // Load fresh user data from database if connected
         if ($db && $db->isConnected()) {
             try {
-                $sql = "SELECT account_id, username, user_type, fname, lname, email, status,
-                        town_id, kebele_id, last_login
+                $sql = "SELECT account_id, username, user_type, fname, lname, email,
+                        town_id, kebele_id, last_login, is_active
                         FROM account WHERE account_id = ?";
                 $user = $db->getRecord($sql, [$_SESSION['user_id']]);
 
@@ -159,22 +164,23 @@ class SessionManager {
                         'fname' => $user['fname'] ?? '',
                         'lname' => $user['lname'] ?? '',
                         'email' => $user['email'] ?? '',
-                        'status' => $user['status'] ?? '',
+                        'is_active' => $user['is_active'] ?? 1,
                         'town_id' => $user['town_id'] ?? null,
                         'kebele_id' => $user['kebele_id'] ?? null,
                         'last_login' => $user['last_login'] ?? null
                     ];
 
                     // Check if account is still active
-                    if (isset($user['status']) && $user['status'] !== 'active') {
+                    if (isset($user['is_active']) && !$user['is_active']) {
                         // Account has been deactivated, destroy session
                         $this->destroy('deactivated');
                         log_security_event("Session destroyed for deactivated account: " . $user['username'], 'warning');
                     }
                 } else {
                     // User no longer exists in database, destroy session
+                    $user_id = $_SESSION['user_id'] ?? 'unknown';
                     $this->destroy('deleted');
-                    log_security_event("Session destroyed for deleted user ID: " . $_SESSION['user_id'], 'warning');
+                    log_security_event("Session destroyed for deleted user ID: " . $user_id, 'warning');
                 }
             } catch (Exception $e) {
                 error_log("Failed to load user data: " . $e->getMessage());
@@ -185,12 +191,34 @@ class SessionManager {
 
     // Destroy session
     public function destroy($reason = null) {
+        global $db;
+
+        // Get user ID before destroying session
+        $user_id = $this->getUserId();
+
         // Unset all session variables
         $_SESSION = array();
 
         // Destroy the session cookie
         if (isset($_COOKIE[session_name()])) {
             setcookie(session_name(), '', time()-3600, '/');
+        }
+
+        // Destroy the remember me cookie and token
+        if (isset($_COOKIE['remember_token'])) {
+            $token = $_COOKIE['remember_token'];
+
+            // Delete token from database if connected
+            if ($db && $db->isConnected()) {
+                try {
+                    $db->delete('remember_tokens', 'token = ?', [$token]);
+                } catch (Exception $e) {
+                    error_log("Failed to delete remember token: " . $e->getMessage());
+                }
+            }
+
+            // Delete the cookie
+            setcookie('remember_token', '', time()-3600, '/');
         }
 
         // Destroy the session
@@ -206,6 +234,11 @@ class SessionManager {
 
         // Reset user data
         $this->user_data = null;
+
+        // Log logout if we had a user ID
+        if ($user_id && $reason !== 'security' && $reason !== 'expired' && $reason !== 'deactivated' && $reason !== 'deleted') {
+            log_security_event("User logged out: ID $user_id", 'info');
+        }
     }
 
     // Create user session
@@ -418,12 +451,12 @@ class SessionManager {
     }
 
     /**
-     * Get user's status
+     * Get user's active status
      *
-     * @return string|null Status
+     * @return bool|null Active status
      */
     public function getUserStatus() {
-        return $this->user_data['status'] ?? null;
+        return $this->user_data['is_active'] ?? null;
     }
 
     /**
@@ -462,17 +495,232 @@ class SessionManager {
 
         return true;
     }
+
+    /**
+     * Login with remember token
+     *
+     * @param string $token Remember token
+     * @return bool True on success, false on failure
+     */
+    private function loginWithRememberToken($token) {
+        global $db;
+
+        if (!$db || !$db->isConnected()) {
+            return false;
+        }
+
+        try {
+            // Check if remember_tokens table exists
+            $sql = "SHOW TABLES LIKE 'remember_tokens'";
+            $result = $db->query($sql);
+
+            if (!$result || $result->rowCount() == 0) {
+                return false;
+            }
+
+            // Get token from database
+            $sql = "SELECT * FROM remember_tokens WHERE token = ? AND expires > NOW()";
+            $token_data = $db->getRecord($sql, [$token]);
+
+            if (!$token_data) {
+                // Token not found or expired, delete the cookie
+                setcookie('remember_token', '', time() - 3600, '/', '', isset($_SERVER['HTTPS']), true);
+                return false;
+            }
+
+            // Get user from database
+            $sql = "SELECT * FROM account WHERE account_id = ?";
+            $user = $db->getRecord($sql, [$token_data['user_id']]);
+
+            if (!$user) {
+                // User not found, delete the token and cookie
+                $db->delete('remember_tokens', 'token = ?', [$token]);
+                setcookie('remember_token', '', time() - 3600, '/', '', isset($_SERVER['HTTPS']), true);
+                return false;
+            }
+
+            // Check if account is active
+            if (isset($user['is_active']) && !$user['is_active']) {
+                // Account is inactive, delete the token and cookie
+                $db->delete('remember_tokens', 'token = ?', [$token]);
+                setcookie('remember_token', '', time() - 3600, '/', '', isset($_SERVER['HTTPS']), true);
+                return false;
+            }
+
+            // Create user session
+            $this->createUserSession($user);
+
+            // Update last login time
+            $db->update('account', ['last_login' => date('Y-m-d H:i:s')], 'account_id = ?', [$user['account_id']]);
+
+            // Log user activity
+            log_security_event("User logged in via remember token: " . $user['username'], 'info');
+
+            // Generate a new token for security
+            $new_token = bin2hex(random_bytes(32));
+            $expires = time() + COOKIE_LIFETIME;
+
+            // Update token in database
+            $db->update('remember_tokens', [
+                'token' => $new_token,
+                'expires' => date('Y-m-d H:i:s', $expires),
+                'ip_address' => $_SERVER['REMOTE_ADDR'],
+                'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? ''
+            ], 'token_id = ?', [$token_data['token_id']]);
+
+            // Set new cookie
+            setcookie('remember_token', $new_token, $expires, '/', '', isset($_SERVER['HTTPS']), true);
+
+            return true;
+        } catch (Exception $e) {
+            error_log("Failed to login with remember token: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Create remember token for user
+     *
+     * @param int $user_id User ID
+     * @return bool True on success, false on failure
+     */
+    public function createRememberToken($user_id) {
+        global $db;
+
+        if (!$db || !$db->isConnected()) {
+            return false;
+        }
+
+        try {
+            // Check if remember_tokens table exists
+            $sql = "SHOW TABLES LIKE 'remember_tokens'";
+            $result = $db->query($sql);
+
+            if (!$result || $result->rowCount() == 0) {
+                // Create remember_tokens table if it doesn't exist
+                $sql = "CREATE TABLE IF NOT EXISTS remember_tokens (
+                    token_id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT(11) UNSIGNED NOT NULL,
+                    token VARCHAR(64) NOT NULL,
+                    expires DATETIME NOT NULL,
+                    ip_address VARCHAR(45) NOT NULL,
+                    user_agent TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX (user_id),
+                    INDEX (token),
+                    INDEX (expires)
+                )";
+                $db->query($sql);
+            }
+
+            // Generate a new token
+            $token = bin2hex(random_bytes(32));
+            $expires = time() + COOKIE_LIFETIME;
+
+            // Store token in database
+            $db->insert('remember_tokens', [
+                'user_id' => $user_id,
+                'token' => $token,
+                'expires' => date('Y-m-d H:i:s', $expires),
+                'ip_address' => $_SERVER['REMOTE_ADDR'],
+                'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? ''
+            ]);
+
+            // Set cookie
+            setcookie('remember_token', $token, $expires, '/', '', isset($_SERVER['HTTPS']), true);
+
+            log_security_event("Remember token created for user ID: $user_id", 'info');
+
+            return true;
+        } catch (Exception $e) {
+            error_log("Failed to create remember token: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Delete all remember tokens for user
+     *
+     * @param int $user_id User ID
+     * @return bool True on success, false on failure
+     */
+    public function deleteRememberTokens($user_id) {
+        global $db;
+
+        if (!$db || !$db->isConnected()) {
+            return false;
+        }
+
+        try {
+            // Check if remember_tokens table exists
+            $sql = "SHOW TABLES LIKE 'remember_tokens'";
+            $result = $db->query($sql);
+
+            if (!$result || $result->rowCount() == 0) {
+                return true; // Table doesn't exist, so no tokens to delete
+            }
+
+            // Delete all tokens for user
+            $db->delete('remember_tokens', 'user_id = ?', [$user_id]);
+
+            // Delete the cookie if it exists
+            if (isset($_COOKIE['remember_token'])) {
+                setcookie('remember_token', '', time() - 3600, '/', '', isset($_SERVER['HTTPS']), true);
+            }
+
+            log_security_event("All remember tokens deleted for user ID: $user_id", 'info');
+
+            return true;
+        } catch (Exception $e) {
+            error_log("Failed to delete remember tokens: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Clean up expired remember tokens
+     *
+     * @return bool True on success, false on failure
+     */
+    public function cleanupRememberTokens() {
+        global $db;
+
+        if (!$db || !$db->isConnected()) {
+            return false;
+        }
+
+        try {
+            // Check if remember_tokens table exists
+            $sql = "SHOW TABLES LIKE 'remember_tokens'";
+            $result = $db->query($sql);
+
+            if (!$result || $result->rowCount() == 0) {
+                return true; // Table doesn't exist, so no tokens to clean up
+            }
+
+            // Delete expired tokens
+            $db->delete('remember_tokens', 'expires < NOW()');
+
+            return true;
+        } catch (Exception $e) {
+            error_log("Failed to clean up remember tokens: " . $e->getMessage());
+            return false;
+        }
+    }
 }
 
 // Initialize session manager
 $session = SessionManager::getInstance();
 
 // Backward compatibility functions
+if (!function_exists('is_logged_in')) {
 function is_logged_in() {
     global $session;
     return $session->isLoggedIn();
 }
+}
 
+if (!function_exists('check_role')) {
 function check_role($required_role) {
     global $session;
     $result = $session->checkRole($required_role);
@@ -482,7 +730,9 @@ function check_role($required_role) {
     }
     return true;
 }
+}
 
+if (!function_exists('check_roles')) {
 function check_roles($required_roles) {
     global $session;
     $result = $session->checkRoles($required_roles);
@@ -492,10 +742,13 @@ function check_roles($required_roles) {
     }
     return true;
 }
+}
 
+if (!function_exists('get_current_user_id')) {
 function get_current_user_id() {
     global $session;
     return $session->getUserId();
+}
 }
 
 function get_current_user_type() {
@@ -528,9 +781,11 @@ function is_resident() {
     return $session->isResident();
 }
 
+if (!function_exists('create_session_fingerprint')) {
 function create_session_fingerprint() {
     $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
     $ip_address = $_SERVER['REMOTE_ADDR'] ?? '';
     return hash('sha256', $user_agent . $ip_address);
+}
 }
 ?>

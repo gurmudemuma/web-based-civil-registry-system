@@ -11,7 +11,7 @@ require_once 'includes/image_upload.php';
 
 // Check if user is logged in and is admin
 if (!$session->isLoggedIn() || !$session->isAdmin()) {
-    redirect('enhanced_login.php?msg=unauthorized');
+    redirect('login_page.php?msg=unauthorized');
 }
 
 // Set page title

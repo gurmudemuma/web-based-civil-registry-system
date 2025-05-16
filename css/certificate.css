@@ -1,0 +1,207 @@
+/**
+ * Certificate Styles
+ * 
+ * This file contains styles for the certificate generator and certificates.
+ */
+
+/* Certificate Generator Form */
+.certificate-form {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.certificate-form .form-group {
+    margin-bottom: 20px;
+}
+
+.certificate-form label {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.certificate-form .btn {
+    padding: 10px 20px;
+}
+
+/* Certificate Container */
+.certificate-container {
+    background-color: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+    margin: 20px auto;
+    max-width: 800px;
+}
+
+/* Certificate Header */
+.certificate-header {
+    text-align: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #007bff;
+}
+
+.certificate-title {
+    font-size: 24px;
+    font-weight: bold;
+    color: #007bff;
+    margin: 10px 0;
+    text-transform: uppercase;
+}
+
+.certificate-subtitle {
+    font-size: 16px;
+    color: #555;
+    margin: 5px 0;
+}
+
+/* Certificate Content */
+.certificate-content {
+    margin: 20px 0;
+    line-height: 1.6;
+}
+
+.certificate-field {
+    margin: 10px 0;
+}
+
+.certificate-label {
+    font-weight: bold;
+    color: #555;
+    display: inline-block;
+    width: 150px;
+}
+
+.certificate-value {
+    color: #333;
+    display: inline-block;
+    border-bottom: 1px dotted #999;
+    min-width: 250px;
+    padding: 0 5px;
+}
+
+/* Certificate Footer */
+.certificate-footer {
+    margin-top: 40px;
+    text-align: center;
+    position: relative;
+}
+
+.certificate-number {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 12px;
+    color: #777;
+}
+
+.certificate-signature {
+    margin-top: 60px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.signature-box {
+    text-align: center;
+    width: 45%;
+}
+
+.signature-line {
+    border-top: 1px solid #333;
+    margin-top: 40px;
+    padding-top: 5px;
+}
+
+/* Certificate Types */
+.birth-certificate {
+    border-color: #007bff;
+}
+
+.birth-certificate .certificate-header {
+    border-bottom-color: #007bff;
+}
+
+.birth-certificate .certificate-title {
+    color: #007bff;
+}
+
+.death-certificate {
+    border-color: #6c757d;
+}
+
+.death-certificate .certificate-header {
+    border-bottom-color: #6c757d;
+}
+
+.death-certificate .certificate-title {
+    color: #6c757d;
+}
+
+.marriage-certificate {
+    border-color: #28a745;
+}
+
+.marriage-certificate .certificate-header {
+    border-bottom-color: #28a745;
+}
+
+.marriage-certificate .certificate-title {
+    color: #28a745;
+}
+
+.divorce-certificate {
+    border-color: #dc3545;
+}
+
+.divorce-certificate .certificate-header {
+    border-bottom-color: #dc3545;
+}
+
+.divorce-certificate .certificate-title {
+    color: #dc3545;
+}
+
+/* Print Styles */
+@media print {
+    body {
+        background-color: #fff;
+    }
+    
+    .certificate-container {
+        box-shadow: none;
+        border: 1px solid #333;
+        margin: 0;
+        padding: 20px;
+    }
+    
+    .no-print {
+        display: none;
+    }
+    
+    .container {
+        width: 100%;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .row {
+        margin: 0;
+    }
+    
+    .col-md-12 {
+        padding: 0;
+    }
+    
+    .alert {
+        display: none;
+    }
+    
+    .card {
+        border: none;
+    }
+    
+    .card-header, .card-body {
+        padding: 0;
+    }
+}

@@ -16,7 +16,7 @@ $show_sidebar = true;
 
 // Check if user is logged in and has appropriate permissions
 if (!$session->isLoggedIn()) {
-    redirect('enhanced_login.php?msg=login_required');
+    redirect('login_page.php?msg=login_required');
 }
 
 // Only admin can access this page

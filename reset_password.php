@@ -178,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <a href="view_accounts.php" class="btn btn-info">
                                 <i class="fa fa-users"></i> View Accounts
                             </a>
-                            <a href="enhanced_login.php" class="btn btn-success">
+                            <a href="login_page.php" class="btn btn-success">
                                 <i class="fa fa-sign-in"></i> Login
                             </a>
                             <a href="index.php" class="btn btn-primary">

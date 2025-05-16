@@ -102,7 +102,7 @@ foreach ($account_data as $account) {
                     </div>
                     <div class="card-body">
                         <div class="d-grid gap-2">
-                            <a href="enhanced_login.php" class="btn btn-success">
+                            <a href="login_page.php" class="btn btn-success">
                                 <i class="fa fa-sign-in"></i> Login
                             </a>
                             <a href="index.php" class="btn btn-primary">

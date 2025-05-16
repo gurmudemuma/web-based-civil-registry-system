@@ -94,16 +94,14 @@ function is_ajax_request() {
 /**
  * Redirect to a URL with status code
  *
- * Note: This function is commented out because a similar function exists in init.php
+ * Note: This function is defined in init.php
  * Use the redirect() function from init.php instead.
  *
  * @param string $url URL to redirect to
  * @param int $status_code HTTP status code
  */
-// function redirect($url, $status_code = 302) {
-//     header("Location: $url", true, $status_code);
-//     exit();
-// }
+// IMPORTANT: This function is defined in init.php
+// DO NOT uncomment or redefine it here!
 
 /**
  * Redirect with message
@@ -166,6 +164,7 @@ function json_response($data, $status_code = 200) {
  * @param string $format Format to use (default or datetime)
  * @return string Formatted date
  */
+// if (!function_exists('format_date')) {
 // function format_date($date, $format = 'default') {
 //     if (is_numeric($date)) {
 //         $timestamp = $date;
@@ -178,6 +177,7 @@ function json_response($data, $status_code = 200) {
 //     }
 //
 //     return date(DATE_FORMAT, $timestamp);
+// }
 // }
 
 /**

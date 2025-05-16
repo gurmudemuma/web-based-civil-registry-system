@@ -57,21 +57,26 @@ class Database {
             );
 
             // First check if MySQL server is running
-            $test_conn = new PDO("mysql:host=" . DB_HOST, DB_USER, DB_PASS, $options);
+            try {
+                $test_conn = new PDO("mysql:host=" . DB_HOST, DB_USER, DB_PASS, $options);
 
-            // Check if database exists, create if not
-            $sql = "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '" . DB_NAME . "'";
-            $result = $test_conn->query($sql);
+                // Check if database exists, create if not
+                $sql = "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '" . DB_NAME . "'";
+                $result = $test_conn->query($sql);
 
-            if ($result->rowCount() == 0) {
-                // Database doesn't exist, create it
-                $sql = "CREATE DATABASE " . DB_NAME . " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
-                $test_conn->exec($sql);
-                $this->logMessage("Created database " . DB_NAME, 'info');
+                if ($result->rowCount() == 0) {
+                    // Database doesn't exist, create it
+                    $sql = "CREATE DATABASE " . DB_NAME . " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+                    $test_conn->exec($sql);
+                    $this->logMessage("Created database " . DB_NAME, 'info');
+                }
+
+                // Close test connection
+                $test_conn = null;
+            } catch (PDOException $e) {
+                $this->logMessage("Error checking database: " . $e->getMessage(), 'error');
+                throw $e; // Re-throw to be caught by the outer try-catch
             }
-
-            // Close test connection
-            $test_conn = null;
 
             // Connect to the database
             $this->connection = new PDO(

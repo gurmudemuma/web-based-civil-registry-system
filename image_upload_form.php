@@ -11,7 +11,7 @@ require_once 'includes/image_upload.php';
 
 // Check if user is logged in
 if (!$session->isLoggedIn()) {
-    redirect('enhanced_login.php?msg=expired');
+    redirect('login_page.php?msg=expired');
 }
 
 // Check if user has permission to upload images

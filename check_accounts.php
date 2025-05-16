@@ -213,7 +213,7 @@ foreach ($account_data as $account) {
                         <div class="d-grid gap-2">
                             <a href="db_check.php" class="btn btn-info">Database Check</a>
                             <a href="index.php" class="btn btn-primary">Go to Homepage</a>
-                            <a href="enhanced_login.php" class="btn btn-success">Login</a>
+                            <a href="login_page.php" class="btn btn-success">Login</a>
                         </div>
                     </div>
                 </div>

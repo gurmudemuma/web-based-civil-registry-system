@@ -12,7 +12,7 @@ require_once 'includes/init.php';
 // Check if user is logged in
 if (!$session->isLoggedIn()) {
     // Redirect to login page
-    redirect('enhanced_login.php?msg=expired');
+    redirect('login_page.php?msg=expired');
 }
 
 // Function to check if user has required role
@@ -24,7 +24,7 @@ function require_role($required_role) {
         log_security_event("Unauthorized access attempt: User tried to access page requiring role '$required_role'", 'warning');
 
         // Redirect to login page
-        redirect('enhanced_login.php?msg=unauthorized');
+        redirect('login_page.php?msg=unauthorized');
     }
 }
 
@@ -37,7 +37,7 @@ function require_any_role($required_roles) {
         log_security_event("Unauthorized access attempt: User tried to access page requiring one of roles '" . implode(', ', $required_roles) . "'", 'warning');
 
         // Redirect to login page
-        redirect('enhanced_login.php?msg=unauthorized');
+        redirect('login_page.php?msg=unauthorized');
     }
 }
 

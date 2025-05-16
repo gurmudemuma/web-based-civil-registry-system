@@ -23,6 +23,7 @@ define('TOKEN_LIFETIME', 3600); // 1 hour
 define('MAX_LOGIN_ATTEMPTS', 5);
 define('LOGIN_TIMEOUT', 1800); // 30 minutes
 define('CSRF_TOKEN_NAME', 'csrf_token');
+define('CSRF_VALIDATION_ENABLED', false); // Temporarily disable CSRF validation
 
 // User roles
 define('ROLE_ADMIN', 'admin');

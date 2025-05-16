@@ -159,6 +159,18 @@
             font-size: 0.9rem;
             font-style: italic;
         }
+
+        /* Login Button Styles */
+        .login-btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .login-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            background-color: white !important;
+            color: #007bff !important;
+        }
     </style>
     <?php if (isset($additional_head)): ?>
         <?php echo $additional_head; ?>
@@ -168,34 +180,53 @@
     <!-- Top Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container-fluid">
-            <a class="navbar-brand" href="index.php">
-                <?php
-                // Get system logo from settings
-                $logo_path = 'images/logo.png'; // Default logo
-                if (isset($db) && is_object($db)) {
-                    try {
-                        $logo_setting = $db->getRecord("SELECT setting_value FROM system_settings WHERE setting_key = 'system_logo'");
-                        if ($logo_setting && !empty($logo_setting['setting_value'])) {
-                            $logo_path = 'uploads/' . $logo_setting['setting_value'];
-                        }
-                    } catch (Exception $e) {
-                        // Use default logo
-                    }
-                }
-                ?>
-                <img src="<?php echo htmlspecialchars($logo_path); ?>" alt="<?php echo SYSTEM_NAME; ?>" style="height: 40px; margin-right: 10px;">
-                <span style="display: inline-block; background-color: rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 8px; margin-right: 15px; box-shadow: 0 3px 8px rgba(0,0,0,0.2); font-size: 2.2rem; font-weight: 700; letter-spacing: 2px;"><?php echo SYSTEM_NAME; ?></span>
-                <span class="d-none d-md-inline" style="font-size: 1.3rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px;"><?php echo SYSTEM_DESCRIPTION; ?></span>
-            </a>
+            <!-- Navbar toggler for mobile -->
             <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
+            <?php
+            // Get system logo from settings
+            $logo_path = 'images/logo.png'; // Default logo
+            if (isset($db) && is_object($db)) {
+                try {
+                    $logo_setting = $db->getRecord("SELECT setting_value FROM system_settings WHERE setting_key = 'system_logo'");
+                    if ($logo_setting && !empty($logo_setting['setting_value'])) {
+                        $logo_path = 'uploads/' . $logo_setting['setting_value'];
+                    }
+                } catch (Exception $e) {
+                    // Use default logo
+                }
+            }
+            ?>
+
+            <!-- Logo on left -->
+            <a class="navbar-brand" href="index.php">
+                <img src="<?php echo htmlspecialchars($logo_path); ?>" alt="<?php echo SYSTEM_NAME; ?>" style="height: 50px; vertical-align: middle;">
+            </a>
+
+            <!-- Navigation items -->
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <!-- Left navigation items -->
                 <ul class="navbar-nav mr-auto">
                     <li class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'index.php' ? 'active' : ''; ?>">
                         <a class="nav-link" href="index.php"><i class="fa fa-home fa-lg"></i> Home</a>
                     </li>
+                    <li class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'about_system.php' ? 'active' : ''; ?>">
+                        <a class="nav-link" href="about_system.php"><i class="fa fa-info-circle fa-lg"></i> About</a>
+                    </li>
+                    <li class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'contact.php' ? 'active' : ''; ?>">
+                        <a class="nav-link" href="contact.php"><i class="fa fa-envelope fa-lg"></i> Contact</a>
+                    </li>
+                </ul>
+
+                <!-- Centered system name -->
+                <div class="navbar-brand mx-auto text-center d-none d-lg-block">
+                    <span style="display: inline-block; background-color: rgba(255,255,255,0.3); padding: 8px 15px; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,0.2); font-size: 1.4rem; font-weight: 600; letter-spacing: 1px; vertical-align: middle;"><?php echo SYSTEM_DESCRIPTION; ?></span>
+                </div>
+
+                <!-- Right navigation items -->
+                <ul class="navbar-nav ml-auto">
 
                     <?php if (isset($session) && $session->isLoggedIn()): ?>
                         <?php if (isset($session) && $session->isAdmin()): ?>
@@ -233,12 +264,13 @@
                                 <i class="fa fa-certificate fa-lg"></i> Certificates
                             </a>
                             <div class="dropdown-menu" aria-labelledby="certificatesDropdown">
-                                <a class="dropdown-item" href="birth_certificate.php"><i class="fa fa-child text-primary"></i> Birth Certificate</a>
-                                <a class="dropdown-item" href="death_certificate.php"><i class="fa fa-plus-square text-danger"></i> Death Certificate</a>
-                                <a class="dropdown-item" href="marriage_certificate.php"><i class="fa fa-heart text-success"></i> Marriage Certificate</a>
-                                <a class="dropdown-item" href="divorce_certificate.php"><i class="fa fa-chain-broken text-warning"></i> Divorce Certificate</a>
+                                <a class="dropdown-item" href="certificate.php?type=birth"><i class="fa fa-child text-primary"></i> Birth Certificate</a>
+                                <a class="dropdown-item" href="certificate.php?type=death"><i class="fa fa-plus-square text-danger"></i> Death Certificate</a>
+                                <a class="dropdown-item" href="certificate.php?type=marriage"><i class="fa fa-heart text-success"></i> Marriage Certificate</a>
+                                <a class="dropdown-item" href="certificate.php?type=divorce"><i class="fa fa-chain-broken text-warning"></i> Divorce Certificate</a>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" href="certificate.php"><i class="fa fa-certificate"></i> Generate Certificate</a>
                                 <?php if (isset($session) && ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin())): ?>
-                                    <div class="dropdown-divider"></div>
                                     <a class="dropdown-item" href="certificate_management.php"><i class="fa fa-cogs"></i> Manage Certificates</a>
                                 <?php endif; ?>
                             </div>
@@ -265,16 +297,7 @@
                         <?php endif; ?>
                     <?php endif; ?>
 
-                    <li class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'about_system.php' ? 'active' : ''; ?>">
-                        <a class="nav-link" href="about_system.php"><i class="fa fa-info-circle fa-lg"></i> About</a>
-                    </li>
-
-                    <li class="nav-item <?php echo basename($_SERVER['PHP_SELF']) == 'contact.php' ? 'active' : ''; ?>">
-                        <a class="nav-link" href="contact.php"><i class="fa fa-envelope fa-lg"></i> Contact</a>
-                    </li>
-                </ul>
-
-                <ul class="navbar-nav ml-auto">
+                    <!-- Login/User Menu -->
                     <?php if (isset($session) && $session->isLoggedIn()): ?>
                         <li class="nav-item">
                             <a class="nav-link" href="notifications.php">
@@ -296,7 +319,9 @@
                         </li>
                     <?php else: ?>
                         <li class="nav-item">
-                            <a class="nav-link" href="enhanced_login.php">Login</a>
+                            <a class="nav-link btn btn-outline-light login-btn" href="login_page.php" style="border: 2px solid white; border-radius: 20px; padding: 8px 20px; margin-left: 10px; font-weight: bold;">
+                                <i class="fa fa-sign-in"></i> Login
+                            </a>
                         </li>
                     <?php endif; ?>
                 </ul>
@@ -394,10 +419,17 @@
 
                         <li class="nav-header">Certificates</li>
                         <li class="nav-item">
-                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'certificate_request.php' ? 'active' : ''; ?>" href="certificate_request.php">
-                                <i class="fa fa-certificate"></i> Request Certificate
+                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'certificate.php' ? 'active' : ''; ?>" href="certificate.php">
+                                <i class="fa fa-certificate"></i> Generate Certificate
                             </a>
                         </li>
+                        <?php if (isset($session) && ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin())): ?>
+                        <li class="nav-item">
+                            <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'certificate_management.php' ? 'active' : ''; ?>" href="certificate_management.php">
+                                <i class="fa fa-cogs"></i> Manage Certificates
+                            </a>
+                        </li>
+                        <?php endif; ?>
                         <li class="nav-item">
                             <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'my_certificates.php' ? 'active' : ''; ?>" href="my_certificates.php">
                                 <i class="fa fa-file-text"></i> My Certificates

@@ -91,6 +91,7 @@ function get_system_info() {
 }
 
 // Function to include template
+if (!function_exists('include_template')) {
 function include_template($template, $data = []) {
     global $session;
 
@@ -106,8 +107,10 @@ function include_template($template, $data = []) {
         echo "Template not found: $template";
     }
 }
+}
 
 // Function to redirect
+if (!function_exists('redirect')) {
 function redirect($url, $message = null, $message_type = 'info') {
     global $session;
 
@@ -118,8 +121,10 @@ function redirect($url, $message = null, $message_type = 'info') {
     header("Location: $url");
     exit();
 }
+}
 
 // Function to get current URL
+if (!function_exists('get_current_url')) {
 function get_current_url() {
     $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'];
@@ -127,8 +132,10 @@ function get_current_url() {
 
     return "$protocol://$host$uri";
 }
+}
 
 // Function to get base URL
+if (!function_exists('get_base_url')) {
 function get_base_url() {
     $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'];
@@ -140,6 +147,7 @@ function get_base_url() {
     }
 
     return "$protocol://$host$base_dir";
+}
 }
 
 // Function to format date
@@ -216,6 +224,11 @@ function generate_pagination($total_items, $items_per_page, $current_page, $url_
     $html .= '</ul>';
 
     return $html;
+}
+
+// Clean up expired remember tokens (1% chance to run on each page load)
+if (mt_rand(1, 100) === 1 && isset($session) && isset($db) && $db->isConnected()) {
+    $session->cleanupRememberTokens();
 }
 
 // Log system initialization

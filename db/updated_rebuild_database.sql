@@ -298,17 +298,17 @@ INSERT INTO `kebeles` (`kebele_name`, `town_id`) VALUES ('Kebele 03', 2);
 INSERT INTO `kebeles` (`kebele_name`, `town_id`) VALUES ('Kebele 04', 3);
 
 -- Insert admin account
-INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `is_active`) 
-VALUES ('admin', MD5('admin123'), 'admin', 'System', 'Administrator', 'admin@example.com', 1);
+INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `is_active`)
+VALUES ('admin', 'admin123', 'admin', 'System', 'Administrator', 'admin@example.com', 1);
 
 -- Insert town admin account
-INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `town_id`, `is_active`) 
-VALUES ('town_admin', MD5('town123'), 'town_admin', 'Town', 'Administrator', 'town@example.com', 1, 1);
+INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `town_id`, `is_active`)
+VALUES ('town_admin', 'town123', 'town_admin', 'Town', 'Administrator', 'town@example.com', 1, 1);
 
 -- Insert kebele admin account
-INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `kebele_id`, `town_id`, `is_active`) 
-VALUES ('kebele_admin', MD5('kebele123'), 'kebele_admin', 'Kebele', 'Administrator', 'kebele@example.com', 1, 1, 1);
+INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `kebele_id`, `town_id`, `is_active`)
+VALUES ('kebele_admin', 'kebele123', 'kebele_admin', 'Kebele', 'Administrator', 'kebele@example.com', 1, 1, 1);
 
 -- Insert resident account
-INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `kebele_id`, `town_id`, `is_active`) 
-VALUES ('resident', MD5('resident123'), 'resident', 'Sample', 'Resident', 'resident@example.com', 1, 1, 1);
+INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `kebele_id`, `town_id`, `is_active`)
+VALUES ('resident', 'resident123', 'resident', 'Sample', 'Resident', 'resident@example.com', 1, 1, 1);

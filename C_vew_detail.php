@@ -1,4 +1,4 @@
-<?php 
+<?php
 session_start();
 ?>
 
@@ -48,12 +48,22 @@ include'usernavbar.php';
 
 <?php
 $id=$_GET['id'];
-$con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
+// Include the configuration file if not already included
+if (!defined('DB_NAME')) {
+    require_once 'includes/config.php';
+}
+
+try {
+    $pdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+    // Database selected in PDO connection string
     $sql="select * from residentregistration where no='$id'";
-    $res=mysql_query($sql);
-    while ($row=mysql_fetch_assoc($res)) {
-        
+    $res = $pdo->query($sql);
+    while ($row=$res->fetch(PDO::FETCH_ASSOC)) {
+
         ?>
         <h4><b>
         <div class="col-lg-4" >

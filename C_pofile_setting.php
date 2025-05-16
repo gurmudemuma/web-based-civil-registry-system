@@ -26,8 +26,13 @@ include 'userhead.php';
 <form  method="post" enctype="multipart/form-data" name="account_setting">  
     <?php 
     if (isset($_POST['submit'])) {
-$con=mysql_connect('localhost','root','');
-mysql_select_db("cvrs_db",$con);
+try {
+    $con = new PDO("mysql:host=" . 'localhost' . ";dbname=" . $db_name, 'root', '');
+    $con->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+// Database selected in PDO connection string
   $uname=$_POST['change_uname']; 
   $pass=$_POST['password'];
   $conf_password=$_POST['conf_password'];
@@ -39,7 +44,7 @@ mysql_select_db("cvrs_db",$con);
 if(move_uploaded_file($_FILES['ph']['tmp_name'], $target_path) && $pass==$conf_password) { 
     
       
-     $res=mysql_query("update `residentregistration` SET username='$uname',password='$pass',photo='$pho', where account_id='$id'"); 
+     $res = $pdo->query("update `residentregistration` SET username='$uname'); 
 if ($res>0) {
     ?>
     <div class="alert alert-success" style="width:450px;">Your Account Updated Successfully!</div>

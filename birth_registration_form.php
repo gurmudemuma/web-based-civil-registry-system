@@ -10,7 +10,7 @@ require_once 'includes/init.php';
 
 // Check if user is logged in
 if (!$session->isLoggedIn()) {
-    redirect('enhanced_login.php?msg=expired');
+    redirect('login_page.php?msg=expired');
 }
 
 // Set page title

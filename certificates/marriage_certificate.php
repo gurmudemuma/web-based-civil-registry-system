@@ -1,7 +1,7 @@
 <?php
 $sql = "select * from marriageregistration where maleresident_id='$id' or femaleresident_id='$id'";
-$result = mysql_query($sql);
-$marriage = mysql_fetch_assoc($result);
+$result = $pdo->query($sql);
+$marriage = $result->fetch(PDO::FETCH_ASSOC);
 
 if(!empty($marriage['marriage_id'])) {
 ?>
@@ -14,7 +14,7 @@ if(!empty($marriage['marriage_id'])) {
     <div style="float:left;width: 20%;height: 100px;">
         <img src="uploads/<?php echo $marriage['w_photo'];?>" width="80px" height="80px">
     </div>
-    
+
     <div style="float:left;width: 100%;">
         <small style="text-align:center;">This is to certify that the register of marriage in the city of Gambella shows that</small>
     </div>
@@ -46,4 +46,4 @@ if(!empty($marriage['marriage_id'])) {
 } else {
     echo "<div class='alert alert-warning'>No marriage record found.</div>";
 }
-?> 
+?>

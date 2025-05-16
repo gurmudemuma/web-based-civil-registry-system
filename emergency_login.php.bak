@@ -1,0 +1,301 @@
+<?php
+/**
+ * Emergency Login Script
+ *
+ * This script provides a bare-bones login mechanism that bypasses all normal security checks.
+ * It uses direct database access without relying on the system's classes or functions.
+ * USE WITH CAUTION - This is for emergency access only.
+ */
+
+// Start a basic session
+session_start();
+
+// Database configuration
+$db_host = 'localhost';
+$db_user = 'root';
+$db_pass = '';
+$db_name = 'cvrs_db';
+
+// Initialize variables
+$success = false;
+$message = '';
+$username = isset($_POST['username']) ? $_POST['username'] : '';
+$password = isset($_POST['password']) ? $_POST['password'] : '';
+
+// Process login form
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['login'])) {
+    if (empty($username) || empty($password)) {
+        $message = "Please enter both username and password";
+    } else {
+        try {
+            // Connect directly to the database
+            $mysqli = new mysqli($db_host, $db_user, $db_pass, $db_name);
+            
+            // Check connection
+            if ($mysqli->connect_error) {
+                throw new Exception("Database connection failed: " . $mysqli->connect_error);
+            }
+            
+            // Prepare statement to get user
+            $stmt = $mysqli->prepare("SELECT * FROM account WHERE username = ?");
+            $stmt->bind_param("s", $username);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            
+            if ($result && $user = $result->fetch_assoc()) {
+                // Check if account is active
+                if (isset($user['is_active']) && !$user['is_active']) {
+                    $message = "This account has been deactivated. Please contact the administrator.";
+                } else {
+                    // Verify password directly
+                    $password_verified = false;
+                    
+                    // Try PHP's password_verify (for bcrypt hashes)
+                    if (password_verify($password, $user['password'])) {
+                        $password_verified = true;
+                    }
+                    // Try MD5 (for backward compatibility)
+                    else if (md5($password) === $user['password']) {
+                        $password_verified = true;
+                    }
+                    // Try SHA1 (for backward compatibility)
+                    else if (sha1($password) === $user['password']) {
+                        $password_verified = true;
+                    }
+                    // Try plain text (only for admin during transition)
+                    else if ($password === $user['password']) {
+                        $password_verified = true;
+                    }
+                    
+                    if ($password_verified) {
+                        // Set basic session variables
+                        $_SESSION['user_id'] = $user['account_id'];
+                        $_SESSION['username'] = $user['username'];
+                        $_SESSION['user_type'] = $user['user_type'];
+                        $_SESSION['fname'] = $user['fname'] ?? '';
+                        $_SESSION['lname'] = $user['lname'] ?? '';
+                        $_SESSION['emergency_login'] = true;
+                        
+                        // Update last login time in database
+                        $update_stmt = $mysqli->prepare("UPDATE account SET last_login = NOW() WHERE account_id = ?");
+                        $update_stmt->bind_param("i", $user['account_id']);
+                        $update_stmt->execute();
+                        
+                        $success = true;
+                        $message = "Login successful! Redirecting...";
+                        
+                        // Determine redirect URL based on user type
+                        $redirect_url = 'index.php';
+                        if (isset($user['user_type'])) {
+                            switch ($user['user_type']) {
+                                case 'admin':
+                                    $redirect_url = 'admin_dashboard.php';
+                                    break;
+                                case 'town_admin':
+                                    $redirect_url = 'town_dashboard.php';
+                                    break;
+                                case 'kebele_admin':
+                                    $redirect_url = 'kebele_dashboard.php';
+                                    break;
+                                case 'resident':
+                                    $redirect_url = 'resident_dashboard.php';
+                                    break;
+                            }
+                        }
+                    } else {
+                        $message = "Invalid username or password";
+                    }
+                }
+            } else {
+                $message = "Invalid username or password";
+            }
+            
+            // Close database connection
+            $mysqli->close();
+            
+        } catch (Exception $e) {
+            $message = "An error occurred during login: " . $e->getMessage();
+        }
+    }
+}
+
+// Function to create a new admin account if none exists
+function create_admin_account() {
+    global $db_host, $db_user, $db_pass, $db_name;
+    
+    try {
+        // Connect directly to the database
+        $mysqli = new mysqli($db_host, $db_user, $db_pass, $db_name);
+        
+        // Check connection
+        if ($mysqli->connect_error) {
+            return "Database connection failed: " . $mysqli->connect_error;
+        }
+        
+        // Check if admin account exists
+        $result = $mysqli->query("SELECT COUNT(*) as count FROM account WHERE user_type = 'admin'");
+        $row = $result->fetch_assoc();
+        
+        if ($row['count'] == 0) {
+            // Create admin account
+            $username = 'admin';
+            $password = password_hash('admin123', PASSWORD_BCRYPT);
+            
+            $stmt = $mysqli->prepare("INSERT INTO account (username, password, user_type, fname, lname, email, is_active) 
+                                     VALUES (?, ?, 'admin', 'System', 'Administrator', 'admin@example.com', 1)");
+            $stmt->bind_param("ss", $username, $password);
+            
+            if ($stmt->execute()) {
+                return "Admin account created successfully. Username: admin, Password: admin123";
+            } else {
+                return "Failed to create admin account: " . $mysqli->error;
+            }
+        }
+        
+        // Close database connection
+        $mysqli->close();
+        
+        return null;
+    } catch (Exception $e) {
+        return "Error creating admin account: " . $e->getMessage();
+    }
+}
+
+// Check if we need to create an admin account
+$admin_message = create_admin_account();
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Emergency Login</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-header h2 {
+            color: #dc3545;
+        }
+        .alert {
+            margin-bottom: 20px;
+        }
+        .credentials-table {
+            margin-top: 20px;
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        .credentials-table th, .credentials-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .credentials-table th {
+            background-color: #f2f2f2;
+        }
+        .warning-box {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #ffeeba;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="login-container">
+            <div class="login-header">
+                <h2>Emergency Login</h2>
+                <p>Use this page when all other login methods fail</p>
+            </div>
+            
+            <div class="warning-box">
+                <strong>Warning:</strong> This is an emergency login that bypasses normal security checks. 
+                Use only when the regular login system is not working.
+            </div>
+            
+            <?php if ($success): ?>
+                <div class="alert alert-success">
+                    <?php echo $message; ?>
+                    <script>
+                        setTimeout(function() {
+                            window.location.href = "<?php echo $redirect_url; ?>";
+                        }, 2000);
+                    </script>
+                </div>
+            <?php elseif (!empty($message)): ?>
+                <div class="alert alert-danger"><?php echo $message; ?></div>
+            <?php endif; ?>
+            
+            <?php if (!empty($admin_message)): ?>
+                <div class="alert alert-info"><?php echo $admin_message; ?></div>
+            <?php endif; ?>
+            
+            <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" class="form-control" required value="<?php echo htmlspecialchars($username); ?>">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" name="login" class="btn btn-danger btn-block">Emergency Login</button>
+                </div>
+            </form>
+            
+            <h4>Default Accounts</h4>
+            <table class="credentials-table">
+                <thead>
+                    <tr>
+                        <th>User Type</th>
+                        <th>Username</th>
+                        <th>Password</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Admin</td>
+                        <td>admin</td>
+                        <td>admin123</td>
+                    </tr>
+                    <tr>
+                        <td>Town Admin</td>
+                        <td>town_admin</td>
+                        <td>town123</td>
+                    </tr>
+                    <tr>
+                        <td>Kebele Admin</td>
+                        <td>kebele_admin</td>
+                        <td>kebele123</td>
+                    </tr>
+                    <tr>
+                        <td>Resident</td>
+                        <td>resident</td>
+                        <td>resident123</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div class="text-center">
+                <a href="index.php">Back to Home</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

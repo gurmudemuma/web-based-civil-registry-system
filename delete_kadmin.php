@@ -40,9 +40,14 @@ include('citynavbar.php');
 
 <?php
 $id=$_GET['id'];
-$con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
-    $sql2=mysql_query("DELETE FROM account where account_id='$id'");
+try {
+    $con = new PDO("mysql:host=" . 'localhost' . ";dbname=" . $db_name, 'root', '');
+    $con->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+    // Database selected in PDO connection string
+    $sql2 = $pdo->query("DELETE FROM account where account_id='$id'");
     	if($sql2){
 
 echo "<div class='alert alert-success' style='width:500px;''><b>Account Delated Successfully!</b></div>";

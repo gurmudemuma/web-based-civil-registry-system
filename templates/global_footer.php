@@ -15,7 +15,7 @@
                     <h5>Quick Links</h5>
                     <ul class="list-unstyled">
                         <li><a href="index.php">Home</a></li>
-                        <li><a href="about.php">About</a></li>
+                        <li><a href="about_system.php">About</a></li>
                         <li><a href="contact.php">Contact</a></li>
                         <li><a href="privacy_policy.php">Privacy Policy</a></li>
                         <li><a href="terms_of_service.php">Terms of Service</a></li>
@@ -46,44 +46,36 @@
 
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    
+
     <!-- Bootstrap Core JavaScript -->
-    <script src="js/bootstrap.min.js"></script>
-    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Main Application JavaScript -->
+    <script src="js/app.js"></script>
+
     <?php if (isset($additional_js)): ?>
         <?php foreach ($additional_js as $js): ?>
             <script src="<?php echo htmlspecialchars($js); ?>"></script>
         <?php endforeach; ?>
     <?php endif; ?>
-    
+
     <?php if (isset($additional_scripts)): ?>
         <?php echo $additional_scripts; ?>
     <?php endif; ?>
-    
+
+    <?php if (isset($additional_footer)): ?>
+        <?php echo $additional_footer; ?>
+    <?php endif; ?>
+
     <script>
+        // Set session timeout value for the timeout warning
+        var sessionTimeout = <?php echo defined('SESSION_LIFETIME') ? SESSION_LIFETIME : 1800; ?>;
+
         // Auto-hide alerts after 5 seconds
         $(document).ready(function() {
             setTimeout(function() {
                 $('.alert-success, .alert-info').fadeOut('slow');
             }, 5000);
-            
-            // Initialize tooltips
-            $('[data-toggle="tooltip"]').tooltip();
-            
-            // Initialize popovers
-            $('[data-toggle="popover"]').popover();
-            
-            // Confirm delete actions
-            $('.confirm-delete').on('click', function(e) {
-                if (!confirm('Are you sure you want to delete this item? This action cannot be undone.')) {
-                    e.preventDefault();
-                }
-            });
-            
-            // Toggle sidebar on mobile
-            $('#sidebarToggle').on('click', function() {
-                $('.sidebar').toggleClass('d-none d-md-block');
-            });
         });
     </script>
 </body>

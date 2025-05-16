@@ -1,0 +1,129 @@
+<?php
+/**
+ * Debug Login Process
+ * 
+ * This script debugs the login process by showing each step of the verification.
+ */
+
+// Include required files
+require_once 'includes/config.php';
+require_once 'includes/utilities.php';
+require_once 'db/connection.php';
+require_once 'includes/security.php';
+
+// Set the admin username and password
+$username = 'admin';
+$password = 'admin123';
+
+echo "<h1>Login Debug Process</h1>";
+
+echo "<div style='background-color: #d9edf7; color: #31708f; padding: 15px; border-radius: 4px; margin-bottom: 15px;'>";
+echo "<strong>Testing login for:</strong><br>";
+echo "Username: " . htmlspecialchars($username) . "<br>";
+echo "Password: " . htmlspecialchars($password) . "<br>";
+echo "</div>";
+
+// Step 1: Check if user exists
+echo "<h2>Step 1: Check if user exists</h2>";
+try {
+    $sql = "SELECT * FROM account WHERE username = ?";
+    $stmt = $conn->prepare($sql);
+    $stmt->execute([$username]);
+    $user = $stmt->fetch();
+    
+    if ($user) {
+        echo "<div style='background-color: #dff0d8; color: #3c763d; padding: 15px; border-radius: 4px;'>";
+        echo "<strong>Success!</strong> User found in database.<br>";
+        echo "User ID: " . htmlspecialchars($user['account_id']) . "<br>";
+        echo "Username: " . htmlspecialchars($user['username']) . "<br>";
+        echo "User Type: " . htmlspecialchars($user['user_type']) . "<br>";
+        echo "Password Hash: " . htmlspecialchars($user['password']) . "<br>";
+        echo "</div>";
+    } else {
+        echo "<div style='background-color: #f2dede; color: #a94442; padding: 15px; border-radius: 4px;'>";
+        echo "<strong>Error!</strong> User not found in database.";
+        echo "</div>";
+        exit;
+    }
+} catch (PDOException $e) {
+    echo "<div style='background-color: #f2dede; color: #a94442; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>Database Error!</strong> " . $e->getMessage();
+    echo "</div>";
+    exit;
+}
+
+// Step 2: Verify password
+echo "<h2>Step 2: Verify password</h2>";
+$password_verified = false;
+
+// Try standard password_verify function
+$password_verified = password_verify($password, $user['password']);
+echo "<div style='background-color: " . ($password_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($password_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px;'>";
+echo "<strong>" . ($password_verified ? 'Success!' : 'Failed!') . "</strong> Standard password_verify() function: " . ($password_verified ? 'PASSED' : 'FAILED') . "<br>";
+echo "</div>";
+
+// If standard verification failed, try other methods
+if (!$password_verified) {
+    echo "<h3>Trying alternative verification methods:</h3>";
+    
+    // Try MD5
+    $md5_verified = (md5($password) === $user['password']);
+    echo "<div style='background-color: " . ($md5_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($md5_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>" . ($md5_verified ? 'Success!' : 'Failed!') . "</strong> MD5 verification: " . ($md5_verified ? 'PASSED' : 'FAILED') . "<br>";
+    echo "MD5 Hash of '$password': " . md5($password) . "<br>";
+    echo "</div>";
+    
+    // Try SHA1
+    $sha1_verified = (sha1($password) === $user['password']);
+    echo "<div style='background-color: " . ($sha1_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($sha1_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>" . ($sha1_verified ? 'Success!' : 'Failed!') . "</strong> SHA1 verification: " . ($sha1_verified ? 'PASSED' : 'FAILED') . "<br>";
+    echo "SHA1 Hash of '$password': " . sha1($password) . "<br>";
+    echo "</div>";
+    
+    // Try direct comparison (plain text)
+    $plain_verified = ($password === $user['password']);
+    echo "<div style='background-color: " . ($plain_verified ? '#dff0d8' : '#f2dede') . "; color: " . ($plain_verified ? '#3c763d' : '#a94442') . "; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>" . ($plain_verified ? 'Success!' : 'Failed!') . "</strong> Plain text verification: " . ($plain_verified ? 'PASSED' : 'FAILED') . "<br>";
+    echo "</div>";
+    
+    // Update password_verified flag if any method succeeded
+    $password_verified = $md5_verified || $sha1_verified || $plain_verified;
+}
+
+// Step 3: Simulate login process
+echo "<h2>Step 3: Simulate login process</h2>";
+if ($password_verified) {
+    echo "<div style='background-color: #dff0d8; color: #3c763d; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>Success!</strong> Password verification passed.<br>";
+    echo "User would be logged in and redirected to the appropriate page.";
+    echo "</div>";
+    
+    // Show session variables that would be set
+    echo "<div style='background-color: #d9edf7; color: #31708f; padding: 15px; border-radius: 4px; margin-top: 10px;'>";
+    echo "<strong>Session variables that would be set:</strong><br>";
+    echo "user_id: " . htmlspecialchars($user['account_id']) . "<br>";
+    echo "username: " . htmlspecialchars($user['username']) . "<br>";
+    echo "user_type: " . htmlspecialchars($user['user_type']) . "<br>";
+    echo "fname: " . htmlspecialchars($user['fname'] ?? '') . "<br>";
+    echo "lname: " . htmlspecialchars($user['lname'] ?? '') . "<br>";
+    echo "fingerprint: [Session fingerprint would be generated]<br>";
+    echo "created: [Current timestamp]<br>";
+    echo "last_activity: [Current timestamp]<br>";
+    echo "</div>";
+} else {
+    echo "<div style='background-color: #f2dede; color: #a94442; padding: 15px; border-radius: 4px;'>";
+    echo "<strong>Error!</strong> All password verification methods failed.<br>";
+    echo "User would see 'Invalid username or password' message.";
+    echo "</div>";
+}
+
+// Security reminder
+echo "<div style='background-color: #fcf8e3; color: #8a6d3b; padding: 15px; border-radius: 4px; margin-top: 15px;'>";
+echo "<strong>Security Notice:</strong> Remember to delete this file after use.";
+echo "</div>";
+
+// Show link to login page
+echo "<div style='margin-top: 15px;'>";
+echo "<a href='login_page.php' style='background-color: #337ab7; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px;'>Go to Login Page</a>";
+echo "</div>";
+?>

@@ -16,7 +16,7 @@ $show_sidebar = true;
 
 // Check if user is logged in
 if (!$session->isLoggedIn()) {
-    redirect('enhanced_login.php?msg=login_required');
+    redirect('login_page.php?msg=login_required');
 }
 
 // Initialize variables

@@ -40,7 +40,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Get SQL files
                 $sql_files = [
                     'db/updated_rebuild_database.sql',
-                    'db/image_tables.sql'
+                    'db/image_tables.sql',
+                    'db/sessions_table.sql'
                 ];
 
                 // Execute each SQL file
@@ -67,6 +68,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     } else {
                         $log[] = "SQL file not found: $file";
                         $errors[] = "SQL file not found: $file";
+                    }
+                }
+
+                // Hash passwords for all users
+                $log[] = "Hashing passwords for all users...";
+                $users = $db->getRecords("SELECT account_id, username, password FROM account");
+                foreach ($users as $user) {
+                    if (strlen($user['password']) < 40) { // Not already hashed
+                        $hashed_password = $security->hashPassword($user['password']);
+                        $db->update('account', ['password' => $hashed_password], 'account_id = ?', [$user['account_id']]);
+                        $log[] = "Hashed password for user: " . $user['username'];
                     }
                 }
 

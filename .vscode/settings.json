@@ -1,5 +1,62 @@
 {
     "cSpell.words": [
-        "cvrs"
-    ]
+        "Ababa",
+        "Addis",
+        "Amhara",
+        "Bahir",
+        "bplace",
+        "cvrs",
+        "ERRMODE",
+        "femaleresident",
+        "fname",
+        "Gambella",
+        "Hawassa",
+        "kebele",
+        "Kebele",
+        "kebeles",
+        "lname",
+        "maleresident",
+        "marriageregistration",
+        "mstamp",
+        "SNNPR"
+    ],
+    "cSpell.ignorePaths": [
+        "package-lock.json",
+        "node_modules",
+        "vscode-extension",
+        ".git/objects",
+        ".vscode",
+        ".vscode-insiders",
+        "*.min.js",
+        "*.min.css"
+    ],
+    "cSpell.ignoreRegExpList": [
+        "/\\b[A-Z]{2,}\\b/g",
+        "/PDO::[A-Z_]+/g"
+    ],
+    "php.validate.enable": true,
+    "php.suggest.basic": true,
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "bmewburn.vscode-intelephense-client",
+    "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit"
+    },
+    "files.associations": {
+        "*.php": "php"
+    },
+    "intelephense.diagnostics.undefinedTypes": false,
+    "intelephense.diagnostics.undefinedFunctions": false,
+    "intelephense.diagnostics.undefinedConstants": false,
+    "intelephense.diagnostics.undefinedClassConstants": false,
+    "intelephense.diagnostics.undefinedMethods": false,
+    "intelephense.diagnostics.undefinedProperties": false,
+    "intelephense.diagnostics.undefinedVariables": false,
+    "intelephense.diagnostics.unexpectedTokens": false,
+    "intelephense.diagnostics.duplicateSymbols": false,
+    "intelephense.diagnostics.argumentCount": false,
+    "intelephense.diagnostics.typeErrors": false,
+    "intelephense.diagnostics.deprecated": true,
+    "intelephense.diagnostics.unusedSymbols": false,
+    "intelephense.diagnostics.languageConstraints": true,
+    "intelephense.diagnostics.implementationErrors": true
 }

@@ -29,11 +29,11 @@ include 'usernavbar.php';
 </div>
 <!-- Page Heading -->
 <div class="row">
-<form  method="post" enctype="multipart/form-data">  
-    <?php 
+<form  method="post" enctype="multipart/form-data">
+    <?php
     if (isset($_POST['submit'])) {
-        
-  $fname=$_POST['fname']; 
+
+  $fname=$_POST['fname'];
   $mname=$_POST['mname'];
   $lname=$_POST['lname'];
   $house_no=$_POST['houseno'];
@@ -41,17 +41,27 @@ include 'usernavbar.php';
   $es=$_POST['es'];
   $occupation=$_POST['occupation'];
   $religion=$_POST['religion'];
-    $con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
-       $resident_id=$_GET['id'];  
-      
-     $res=mysql_query("update `residentregistration` SET fname='$fname',mname='$mname',lname='$lname',house_no='$house_no',age='$age',educational_status='$es',occupation='$occupation',religion='$religion' where resident_id='$resident_id'"); 
-if ($res>0) {
+    // Include the configuration file if not already included
+    if (!defined('DB_NAME')) {
+        require_once 'includes/config.php';
+    }
+
+    try {
+        $pdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    } catch (PDOException $e) {
+        die("Connection failed: " . $e->getMessage());
+    }
+    // Database selected in PDO connection string
+       $resident_id=$_GET['id'];
+
+     $res = $pdo->query("update `residentregistration` SET fname='$fname'");
+if ($res) {
     ?>
     <div class="alert alert-success">Resident Infromation Updated Successfully!</div>
-<?php 
+<?php
 }else{
-  echo mysql_error();
+  echo $pdo->errorInfo()[2];
     ?>
     <div class="alert alert-danger">Resident Infromation Updating Faild!</div>
 
@@ -59,11 +69,21 @@ if ($res>0) {
 }
 }
 $resident_id=$_GET['id'];
-$con=mysql_connect('localhost','root','');
-    mysql_select_db("cvrs_db",$con);
+// Include the configuration file if not already included
+if (!defined('DB_NAME')) {
+    require_once 'includes/config.php';
+}
+
+try {
+    $pdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+    // Database selected in PDO connection string
     $sql="select * from residentregistration where resident_id='$resident_id'";
-    $res=mysql_query($sql);
-    $row=mysql_fetch_assoc($res); 
+    $res = $pdo->query($sql);
+    $row = $res->fetch(PDO::FETCH_ASSOC);
 ?>
 
 
@@ -117,7 +137,7 @@ $con=mysql_connect('localhost','root','');
 <br>
 
 </div>
-    
+
 </form>
 
 

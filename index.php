@@ -1,7 +1,7 @@
 <?php
 /**
  * Civil and Vital Event Registration System
- * 
+ *
  * Main landing page for the system.
  */
 
@@ -38,9 +38,7 @@ include_template('global_header', [
     <div class="container">
         <h1 class="display-4">Civil and Vital Event Registration System</h1>
         <p class="lead">A comprehensive system for managing birth, death, marriage, and divorce registrations in Ethiopia.</p>
-        <?php if (!$session->isLoggedIn()): ?>
-            <p><a class="btn btn-primary btn-lg" href="enhanced_login.php" role="button">Login</a></p>
-        <?php else: ?>
+        <?php if ($session->isLoggedIn()): ?>
             <p>
                 <?php if ($session->isAdmin() || $session->isTownAdmin()): ?>
                     <a class="btn btn-primary btn-lg" href="town_dashboard.php" role="button">Go to Dashboard</a>
@@ -50,6 +48,10 @@ include_template('global_header', [
                     <a class="btn btn-primary btn-lg" href="resident_dashboard.php" role="button">Go to Dashboard</a>
                 <?php endif; ?>
             </p>
+        <?php else: ?>
+            <p>
+                <a class="btn btn-success btn-lg" href="#services" role="button">Get Started <i class="fa fa-arrow-down"></i></a>
+            </p>
         <?php endif; ?>
     </div>
 </div>
@@ -57,11 +59,11 @@ include_template('global_header', [
 <!-- Main Content -->
 <div class="container">
     <!-- Registration Types Section -->
-    <div class="row mb-5">
+    <div id="services" class="row mb-5">
         <div class="col-12">
             <h2 class="text-center mb-4">Our Registration Services</h2>
         </div>
-        
+
         <div class="col-md-3">
             <div class="card h-100">
                 <div class="card-body text-center">
@@ -74,7 +76,7 @@ include_template('global_header', [
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-3">
             <div class="card h-100">
                 <div class="card-body text-center">
@@ -87,7 +89,7 @@ include_template('global_header', [
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-3">
             <div class="card h-100">
                 <div class="card-body text-center">
@@ -100,7 +102,7 @@ include_template('global_header', [
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-3">
             <div class="card h-100">
                 <div class="card-body text-center">
@@ -114,13 +116,13 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <!-- How It Works Section -->
     <div class="row mb-5">
         <div class="col-12">
             <h2 class="text-center mb-4">How It Works</h2>
         </div>
-        
+
         <div class="col-md-4">
             <div class="card h-100">
                 <div class="card-body text-center">
@@ -132,7 +134,7 @@ include_template('global_header', [
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-4">
             <div class="card h-100">
                 <div class="card-body text-center">
@@ -144,7 +146,7 @@ include_template('global_header', [
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-4">
             <div class="card h-100">
                 <div class="card-body text-center">
@@ -157,13 +159,13 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <!-- Benefits Section -->
     <div class="row mb-5">
         <div class="col-12">
             <h2 class="text-center mb-4">Benefits of Registration</h2>
         </div>
-        
+
         <div class="col-md-6">
             <div class="media mb-4">
                 <i class="fa fa-check-circle fa-2x text-success mr-3 mt-1"></i>
@@ -172,7 +174,7 @@ include_template('global_header', [
                     <p>Provides legal proof of identity, citizenship, and family relationships.</p>
                 </div>
             </div>
-            
+
             <div class="media mb-4">
                 <i class="fa fa-check-circle fa-2x text-success mr-3 mt-1"></i>
                 <div class="media-body">
@@ -180,7 +182,7 @@ include_template('global_header', [
                     <p>Enables access to education, healthcare, social services, and other government benefits.</p>
                 </div>
             </div>
-            
+
             <div class="media mb-4">
                 <i class="fa fa-check-circle fa-2x text-success mr-3 mt-1"></i>
                 <div class="media-body">
@@ -189,7 +191,7 @@ include_template('global_header', [
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-6">
             <div class="media mb-4">
                 <i class="fa fa-check-circle fa-2x text-success mr-3 mt-1"></i>
@@ -198,7 +200,7 @@ include_template('global_header', [
                     <p>Contributes to national statistics for better planning and policy development.</p>
                 </div>
             </div>
-            
+
             <div class="media mb-4">
                 <i class="fa fa-check-circle fa-2x text-success mr-3 mt-1"></i>
                 <div class="media-body">
@@ -206,7 +208,7 @@ include_template('global_header', [
                     <p>Provides legal protection for children, spouses, and other family members.</p>
                 </div>
             </div>
-            
+
             <div class="media mb-4">
                 <i class="fa fa-check-circle fa-2x text-success mr-3 mt-1"></i>
                 <div class="media-body">
@@ -216,13 +218,13 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <!-- FAQ Section -->
     <div class="row mb-5">
         <div class="col-12">
             <h2 class="text-center mb-4">Frequently Asked Questions</h2>
         </div>
-        
+
         <div class="col-md-6">
             <div class="card mb-3">
                 <div class="card-header bg-light">
@@ -232,7 +234,7 @@ include_template('global_header', [
                     <p>For birth registration, you typically need the parents' IDs, any hospital records of the birth, and the child's information. The exact requirements may vary by location.</p>
                 </div>
             </div>
-            
+
             <div class="card mb-3">
                 <div class="card-header bg-light">
                     <h5 class="mb-0">How long does the registration process take?</h5>
@@ -241,7 +243,7 @@ include_template('global_header', [
                     <p>The registration process typically takes 7-14 days, depending on the verification and approval process at your local Kebele and Town offices.</p>
                 </div>
             </div>
-            
+
             <div class="card mb-3">
                 <div class="card-header bg-light">
                     <h5 class="mb-0">Can I register a birth that occurred years ago?</h5>
@@ -251,7 +253,7 @@ include_template('global_header', [
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-6">
             <div class="card mb-3">
                 <div class="card-header bg-light">
@@ -261,7 +263,7 @@ include_template('global_header', [
                     <p>You can request a replacement certificate through your local Kebele office. You'll need to provide identification and may need to pay a replacement fee.</p>
                 </div>
             </div>
-            
+
             <div class="card mb-3">
                 <div class="card-header bg-light">
                     <h5 class="mb-0">Is there a fee for registration?</h5>
@@ -270,7 +272,7 @@ include_template('global_header', [
                     <p>Basic registration is typically free, but there may be fees for certificate issuance, late registration, or replacement certificates. Check with your local office for specific fee information.</p>
                 </div>
             </div>
-            
+
             <div class="card mb-3">
                 <div class="card-header bg-light">
                     <h5 class="mb-0">Can I register online?</h5>
@@ -281,54 +283,54 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <!-- Contact Section -->
     <div class="row mb-5">
         <div class="col-12">
             <h2 class="text-center mb-4">Contact Us</h2>
         </div>
-        
+
         <div class="col-md-6">
             <div class="card">
                 <div class="card-body">
                     <h3 class="card-title">Get in Touch</h3>
                     <p class="card-text">If you have any questions or need assistance with the registration process, please contact us.</p>
-                    
+
                     <form action="contact_process.php" method="post">
                         <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                        
+
                         <div class="form-group">
                             <label for="name">Name</label>
                             <input type="text" class="form-control" id="name" name="name" required>
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="email">Email</label>
                             <input type="email" class="form-control" id="email" name="email" required>
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="subject">Subject</label>
                             <input type="text" class="form-control" id="subject" name="subject" required>
                         </div>
-                        
+
                         <div class="form-group">
                             <label for="message">Message</label>
                             <textarea class="form-control" id="message" name="message" rows="4" required></textarea>
                         </div>
-                        
+
                         <button type="submit" class="btn btn-primary">Send Message</button>
                     </form>
                 </div>
             </div>
         </div>
-        
+
         <div class="col-md-6">
             <div class="card">
                 <div class="card-body">
                     <h3 class="card-title">Contact Information</h3>
                     <p class="card-text">You can also reach us through the following channels:</p>
-                    
+
                     <ul class="list-unstyled">
                         <li class="mb-3">
                             <i class="fa fa-map-marker fa-fw text-primary"></i>
@@ -347,7 +349,7 @@ include_template('global_header', [
                             Monday - Friday: 8:00 AM - 5:00 PM
                         </li>
                     </ul>
-                    
+
                     <h4 class="mt-4">Follow Us</h4>
                     <div class="social-icons">
                         <a href="#" class="btn btn-outline-primary mr-2"><i class="fa fa-facebook"></i></a>
@@ -362,8 +364,31 @@ include_template('global_header', [
 </div>
 
 <?php
+// Add smooth scrolling script
+$smooth_scroll_js = <<<EOT
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Smooth scrolling for Get Started button
+        const getStartedBtn = document.querySelector('a[href="#services"]');
+        if (getStartedBtn) {
+            getStartedBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const servicesSection = document.querySelector('#services');
+                if (servicesSection) {
+                    servicesSection.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        }
+    });
+</script>
+EOT;
+
 // Include footer template
 include_template('global_footer', [
-    'additional_js' => $additional_js
+    'additional_js' => $additional_js,
+    'additional_footer' => $smooth_scroll_js
 ]);
 ?>

@@ -329,7 +329,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <a href="reset_password.php" class="btn btn-warning">
                                 <i class="fa fa-key"></i> Reset Passwords
                             </a>
-                            <a href="enhanced_login.php" class="btn btn-success">
+                            <a href="login_page.php" class="btn btn-success">
                                 <i class="fa fa-sign-in"></i> Login
                             </a>
                             <a href="index.php" class="btn btn-primary">
