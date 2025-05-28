@@ -169,7 +169,7 @@ If you encounter issues with the system, check the following:
 
 ## Credits
 
-This system was developed by [Your Name] for [Your Organization].
+This system was developed by [Gurmu Demuma and the team] at Gambella university for final year project [graduation].
 
 ## License
 
