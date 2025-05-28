@@ -132,7 +132,7 @@ function testLogin($username, $password) {
         }
         
         // Verify password
-        $password_verified = $security->verifyPassword($password, $user['password']);
+        $password_verified = $security->verifyPassword($password, $user['password'], $user['account_id']); // Pass account_id
         
         if ($password_verified) {
             return [
@@ -359,6 +359,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="section">
             <h2>Reset Admin Credentials</h2>
             <form method="post" action="">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                 <input type="hidden" name="action" value="reset_credentials">
                 
                 <div>

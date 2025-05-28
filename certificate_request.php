@@ -31,31 +31,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Check action
         $action = isset($_POST['action']) ? $_POST['action'] : '';
-        
+
         if ($action === 'request_certificate') {
             // Get form data
             $certificate_type = isset($_POST['certificate_type']) ? $_POST['certificate_type'] : '';
             $record_id = isset($_POST['record_id']) ? (int)$_POST['record_id'] : 0;
-            
+
             if (empty($certificate_type) || $record_id <= 0) {
                 $page_error = 'Invalid certificate request. Please try again.';
             } else {
-                // Redirect to the appropriate certificate page
-                switch ($certificate_type) {
-                    case 'Birth':
-                        redirect("birth_certificate.php?id=$record_id");
-                        break;
-                    case 'Death':
-                        redirect("death_certificate.php?id=$record_id");
-                        break;
-                    case 'Marriage':
-                        redirect("marriage_certificate.php?id=$record_id");
-                        break;
-                    case 'Divorce':
-                        redirect("divorce_certificate.php?id=$record_id");
-                        break;
-                    default:
-                        $page_error = 'Invalid certificate type.';
+                // Redirect to the unified certificate page
+                $certificate_type = strtolower($certificate_type);
+                if (in_array($certificate_type, ['birth', 'death', 'marriage', 'divorce'])) {
+                    redirect("certificate.php?type=$certificate_type&id=$record_id");
+                } else {
+                    $page_error = 'Invalid certificate type.';
                 }
             }
         }
@@ -71,7 +61,7 @@ if ($session->isResident()) {
             WHERE b.registered_by = ? AND b.status = 'Approved'
             ORDER BY b.registration_date DESC";
     $birth_records = $db->getRecords($sql, [$session->getUserId()]);
-    
+
     // Get death records
     $sql = "SELECT d.death_id, p.fname, p.mname, p.lname, 'Death' as record_type, d.registration_date, d.registration_number
             FROM death_records d
@@ -79,9 +69,9 @@ if ($session->isResident()) {
             WHERE d.registered_by = ? AND d.status = 'Approved'
             ORDER BY d.registration_date DESC";
     $death_records = $db->getRecords($sql, [$session->getUserId()]);
-    
+
     // Get marriage records
-    $sql = "SELECT m.marriage_id, 
+    $sql = "SELECT m.marriage_id,
             CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
             'Marriage' as record_type, m.registration_date, m.registration_number
             FROM marriage_records m
@@ -90,9 +80,9 @@ if ($session->isResident()) {
             WHERE m.registered_by = ? AND m.status = 'Approved'
             ORDER BY m.registration_date DESC";
     $marriage_records = $db->getRecords($sql, [$session->getUserId()]);
-    
+
     // Get divorce records
-    $sql = "SELECT d.divorce_id, 
+    $sql = "SELECT d.divorce_id,
             CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
             'Divorce' as record_type, d.registration_date, d.registration_number
             FROM divorce_records d
@@ -110,7 +100,7 @@ if ($session->isResident()) {
             WHERE b.kebele_id = ? AND b.status = 'Approved'
             ORDER BY b.registration_date DESC";
     $birth_records = $db->getRecords($sql, [$session->getKebeleId()]);
-    
+
     // Get death records for the kebele
     $sql = "SELECT d.death_id, p.fname, p.mname, p.lname, 'Death' as record_type, d.registration_date, d.registration_number
             FROM death_records d
@@ -118,9 +108,9 @@ if ($session->isResident()) {
             WHERE d.kebele_id = ? AND d.status = 'Approved'
             ORDER BY d.registration_date DESC";
     $death_records = $db->getRecords($sql, [$session->getKebeleId()]);
-    
+
     // Get marriage records for the kebele
-    $sql = "SELECT m.marriage_id, 
+    $sql = "SELECT m.marriage_id,
             CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
             'Marriage' as record_type, m.registration_date, m.registration_number
             FROM marriage_records m
@@ -129,9 +119,9 @@ if ($session->isResident()) {
             WHERE m.kebele_id = ? AND m.status = 'Approved'
             ORDER BY m.registration_date DESC";
     $marriage_records = $db->getRecords($sql, [$session->getKebeleId()]);
-    
+
     // Get divorce records for the kebele
-    $sql = "SELECT d.divorce_id, 
+    $sql = "SELECT d.divorce_id,
             CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
             'Divorce' as record_type, d.registration_date, d.registration_number
             FROM divorce_records d
@@ -149,7 +139,7 @@ if ($session->isResident()) {
             WHERE b.town_id = ? AND b.status = 'Approved'
             ORDER BY b.registration_date DESC";
     $birth_records = $db->getRecords($sql, [$session->getTownId()]);
-    
+
     // Get death records for the town
     $sql = "SELECT d.death_id, p.fname, p.mname, p.lname, 'Death' as record_type, d.registration_date, d.registration_number
             FROM death_records d
@@ -157,9 +147,9 @@ if ($session->isResident()) {
             WHERE d.town_id = ? AND d.status = 'Approved'
             ORDER BY d.registration_date DESC";
     $death_records = $db->getRecords($sql, [$session->getTownId()]);
-    
+
     // Get marriage records for the town
-    $sql = "SELECT m.marriage_id, 
+    $sql = "SELECT m.marriage_id,
             CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
             'Marriage' as record_type, m.registration_date, m.registration_number
             FROM marriage_records m
@@ -168,9 +158,9 @@ if ($session->isResident()) {
             WHERE m.town_id = ? AND m.status = 'Approved'
             ORDER BY m.registration_date DESC";
     $marriage_records = $db->getRecords($sql, [$session->getTownId()]);
-    
+
     // Get divorce records for the town
-    $sql = "SELECT d.divorce_id, 
+    $sql = "SELECT d.divorce_id,
             CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
             'Divorce' as record_type, d.registration_date, d.registration_number
             FROM divorce_records d
@@ -202,150 +192,134 @@ include_template('global_header', [
 ]);
 ?>
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-</div>
+<div class="container">
+    <?php if (!empty($page_error)): ?>
+        <div class="alert alert-danger"><?php echo htmlspecialchars($page_error); ?></div>
+    <?php endif; ?>
 
-<?php if (!empty($page_error)): ?>
-    <div class="alert alert-danger"><?php echo htmlspecialchars($page_error); ?></div>
-<?php endif; ?>
+    <?php if (!empty($page_success)): ?>
+        <div class="alert alert-success"><?php echo htmlspecialchars($page_success); ?></div>
+    <?php endif; ?>
 
-<?php if (!empty($page_success)): ?>
-    <div class="alert alert-success"><?php echo htmlspecialchars($page_success); ?></div>
-<?php endif; ?>
+    <div class="form-container">
+        <div class="form-header">
+            <h2 class="form-title">Certificate Request Form</h2>
+            <p class="form-description">Request official certificates for your approved registrations.</p>
+        </div>
 
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0">Certificate Types</h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-3">
-                        <div class="card mb-3">
-                            <div class="card-body text-center">
-                                <i class="fa fa-child fa-4x text-primary mb-3"></i>
-                                <h4>Birth Certificate</h4>
-                                <p>Official proof of birth registration</p>
-                                <a href="birth_certificate.php" class="btn btn-primary">Request</a>
-                            </div>
+        <div class="form-section">
+            <h3 class="form-section-title">Certificate Types</h3>
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card mb-3">
+                        <div class="card-body text-center">
+                            <i class="fa fa-child fa-4x text-primary mb-3"></i>
+                            <h4>Birth Certificate</h4>
+                            <p>Official proof of birth registration</p>
+                            <a href="certificate.php?type=birth" class="btn btn-primary">Request</a>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="card mb-3">
-                            <div class="card-body text-center">
-                                <i class="fa fa-plus-square fa-4x text-danger mb-3"></i>
-                                <h4>Death Certificate</h4>
-                                <p>Official proof of death registration</p>
-                                <a href="death_certificate.php" class="btn btn-primary">Request</a>
-                            </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card mb-3">
+                        <div class="card-body text-center">
+                            <i class="fa fa-plus-square fa-4x text-danger mb-3"></i>
+                            <h4>Death Certificate</h4>
+                            <p>Official proof of death registration</p>
+                            <a href="certificate.php?type=death" class="btn btn-primary">Request</a>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="card mb-3">
-                            <div class="card-body text-center">
-                                <i class="fa fa-heart fa-4x text-success mb-3"></i>
-                                <h4>Marriage Certificate</h4>
-                                <p>Official proof of marriage registration</p>
-                                <a href="marriage_certificate.php" class="btn btn-primary">Request</a>
-                            </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card mb-3">
+                        <div class="card-body text-center">
+                            <i class="fa fa-heart fa-4x text-success mb-3"></i>
+                            <h4>Marriage Certificate</h4>
+                            <p>Official proof of marriage registration</p>
+                            <a href="certificate.php?type=marriage" class="btn btn-primary">Request</a>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="card mb-3">
-                            <div class="card-body text-center">
-                                <i class="fa fa-chain-broken fa-4x text-warning mb-3"></i>
-                                <h4>Divorce Certificate</h4>
-                                <p>Official proof of divorce registration</p>
-                                <a href="divorce_certificate.php" class="btn btn-primary">Request</a>
-                            </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card mb-3">
+                        <div class="card-body text-center">
+                            <i class="fa fa-chain-broken fa-4x text-warning mb-3"></i>
+                            <h4>Divorce Certificate</h4>
+                            <p>Official proof of divorce registration</p>
+                            <a href="certificate.php?type=divorce" class="btn btn-primary">Request</a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0">Available Records for Certification</h5>
-            </div>
-            <div class="card-body">
-                <?php if (empty($all_records)): ?>
-                    <div class="alert alert-info">
-                        <p>No approved records found. You need to have an approved registration before you can request a certificate.</p>
-                        <p>Please register a birth, death, marriage, or divorce first, and wait for it to be approved by the authorities.</p>
-                    </div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
+        <div class="form-section">
+            <h3 class="form-section-title">Available Records for Certification</h3>
+            <?php if (empty($all_records)): ?>
+                <div class="alert alert-info">
+                    <p>No approved records found. You need to have an approved registration before you can request a certificate.</p>
+                    <p>Please register a birth, death, marriage, or divorce first, and wait for it to be approved by the authorities.</p>
+                </div>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Record Type</th>
+                                <th>Name</th>
+                                <th>Registration Number</th>
+                                <th>Registration Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($all_records as $record): ?>
                                 <tr>
-                                    <th>Record Type</th>
-                                    <th>Name</th>
-                                    <th>Registration Number</th>
-                                    <th>Registration Date</th>
-                                    <th>Action</th>
+                                    <td>
+                                        <?php if ($record['record_type'] === 'Birth'): ?>
+                                            <span class="badge badge-primary">Birth</span>
+                                        <?php elseif ($record['record_type'] === 'Death'): ?>
+                                            <span class="badge badge-danger">Death</span>
+                                        <?php elseif ($record['record_type'] === 'Marriage'): ?>
+                                            <span class="badge badge-success">Marriage</span>
+                                        <?php elseif ($record['record_type'] === 'Divorce'): ?>
+                                            <span class="badge badge-warning">Divorce</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (isset($record['names'])): ?>
+                                            <?php echo htmlspecialchars($record['names']); ?>
+                                        <?php else: ?>
+                                            <?php echo htmlspecialchars($record['fname'] . ' ' . $record['mname'] . ' ' . $record['lname']); ?>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><?php echo htmlspecialchars($record['registration_number']); ?></td>
+                                    <td><?php echo date('Y-m-d', strtotime($record['registration_date'])); ?></td>
+                                    <td>
+                                        <?php
+                                        $record_id_field = '';
+
+                                        if ($record['record_type'] === 'Birth') {
+                                            $record_id_field = 'birth_id';
+                                        } elseif ($record['record_type'] === 'Death') {
+                                            $record_id_field = 'death_id';
+                                        } elseif ($record['record_type'] === 'Marriage') {
+                                            $record_id_field = 'marriage_id';
+                                        } elseif ($record['record_type'] === 'Divorce') {
+                                            $record_id_field = 'divorce_id';
+                                        }
+                                        ?>
+
+                                        <a href="certificate.php?type=<?php echo strtolower($record['record_type']); ?>&id=<?php echo $record[$record_id_field]; ?>" class="btn btn-sm btn-primary">
+                                            <i class="fa fa-certificate"></i> Generate Certificate
+                                        </a>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($all_records as $record): ?>
-                                    <tr>
-                                        <td>
-                                            <?php if ($record['record_type'] === 'Birth'): ?>
-                                                <span class="badge badge-primary">Birth</span>
-                                            <?php elseif ($record['record_type'] === 'Death'): ?>
-                                                <span class="badge badge-danger">Death</span>
-                                            <?php elseif ($record['record_type'] === 'Marriage'): ?>
-                                                <span class="badge badge-success">Marriage</span>
-                                            <?php elseif ($record['record_type'] === 'Divorce'): ?>
-                                                <span class="badge badge-warning">Divorce</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <?php if (isset($record['names'])): ?>
-                                                <?php echo htmlspecialchars($record['names']); ?>
-                                            <?php else: ?>
-                                                <?php echo htmlspecialchars($record['fname'] . ' ' . $record['mname'] . ' ' . $record['lname']); ?>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td><?php echo htmlspecialchars($record['registration_number']); ?></td>
-                                        <td><?php echo date('Y-m-d', strtotime($record['registration_date'])); ?></td>
-                                        <td>
-                                            <?php
-                                            $record_id_field = '';
-                                            $certificate_page = '';
-                                            
-                                            if ($record['record_type'] === 'Birth') {
-                                                $record_id_field = 'birth_id';
-                                                $certificate_page = 'birth_certificate.php';
-                                            } elseif ($record['record_type'] === 'Death') {
-                                                $record_id_field = 'death_id';
-                                                $certificate_page = 'death_certificate.php';
-                                            } elseif ($record['record_type'] === 'Marriage') {
-                                                $record_id_field = 'marriage_id';
-                                                $certificate_page = 'marriage_certificate.php';
-                                            } elseif ($record['record_type'] === 'Divorce') {
-                                                $record_id_field = 'divorce_id';
-                                                $certificate_page = 'divorce_certificate.php';
-                                            }
-                                            ?>
-                                            
-                                            <a href="<?php echo $certificate_page; ?>?id=<?php echo $record[$record_id_field]; ?>" class="btn btn-sm btn-primary">
-                                                <i class="fa fa-certificate"></i> Generate Certificate
-                                            </a>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

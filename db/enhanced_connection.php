@@ -92,6 +92,18 @@ class Database {
         } catch(PDOException $e) {
             $this->error = $e->getMessage();
             $this->logMessage("Database Connection Error: " . $e->getMessage(), 'error');
+
+            // Log more detailed connection information for troubleshooting
+            $connection_info = [
+                'host' => DB_HOST,
+                'database' => DB_NAME,
+                'user' => DB_USER,
+                'error_code' => $e->getCode(),
+                'error_message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ];
+            $this->logMessage("Connection details: " . json_encode($connection_info, JSON_PRETTY_PRINT), 'error');
+
             $this->connection = null;
         }
     }
@@ -208,14 +220,20 @@ class Database {
 
         if (!$this->transaction_active) {
             $this->logMessage("No active transaction to rollback", 'warning');
-            return false;
+            return true; // Return true instead of false to avoid exceptions
         }
 
-        $result = $this->connection->rollBack();
-        if ($result) {
-            $this->transaction_active = false;
+        try {
+            $result = $this->connection->rollBack();
+            if ($result) {
+                $this->transaction_active = false;
+            }
+            return $result;
+        } catch (PDOException $e) {
+            $this->logMessage("Rollback Error: " . $e->getMessage(), 'error');
+            $this->transaction_active = false; // Reset transaction state
+            return false;
         }
-        return $result;
     }
 
     // Execute a query
@@ -306,6 +324,51 @@ class Database {
             return false;
         }
     }
+
+    /**
+     * Execute a callback function within a transaction
+     *
+     * @param callable $callback Function to execute within transaction
+     * @param int $max_retries Number of times to retry on deadlock
+     * @return mixed Result of the callback or false on failure
+     */
+    public function executeTransaction($callback, $max_retries = 3) {
+        if (!$this->isConnected()) {
+            $this->logMessage("Cannot execute transaction: Database connection not available", 'error');
+            return false;
+        }
+
+        $retry_count = 0;
+
+        while ($retry_count <= $max_retries) {
+            try {
+                $this->beginTransaction();
+                $result = $callback($this);
+                $this->commit();
+                return $result;
+            } catch (PDOException $e) {
+                $this->rollback();
+
+                // Check if it's a deadlock error (MySQL error 1213)
+                if ($e->getCode() == 1213 && $retry_count < $max_retries) {
+                    $retry_count++;
+                    $this->logMessage("Deadlock detected, retrying transaction (attempt $retry_count of $max_retries)", 'warning');
+                    // Wait a bit before retrying (exponential backoff)
+                    usleep(rand(100000, 500000) * $retry_count);
+                    continue;
+                }
+
+                $this->logMessage("Transaction Error: " . $e->getMessage(), 'error');
+                return false;
+            } catch (Exception $e) {
+                $this->rollback();
+                $this->logMessage("Transaction Error: " . $e->getMessage(), 'error');
+                return false;
+            }
+        }
+
+        return false;
+    }
 }
 
 // Initialize database connection
@@ -363,5 +426,17 @@ function commit_transaction() {
 function rollback_transaction() {
     global $db;
     return $db->rollback();
+}
+
+/**
+ * Execute a callback function within a transaction
+ *
+ * @param callable $callback Function to execute within transaction
+ * @param int $max_retries Number of times to retry on deadlock
+ * @return mixed Result of the callback or false on failure
+ */
+function execute_transaction($callback, $max_retries = 3) {
+    global $db;
+    return $db->executeTransaction($callback, $max_retries);
 }
 ?>

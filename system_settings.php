@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $success = 'Setting updated successfully.';
                 
                 // Log the activity
-                $security->logUserActivity($session->getUserId(), 'update_setting', "Updated setting: $setting_key");
+                log_activity("Updated setting: $setting_key", 'update_setting', 0);
                 
                 // Refresh settings
                 $sql = "SELECT * FROM system_settings ORDER BY setting_key";

@@ -117,122 +117,117 @@ include_template('global_header', [
 ]);
 ?>
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2"><?php echo htmlspecialchars($page_title); ?></h1>
-</div>
+<div class="container">
+    <?php if (!empty($page_error)): ?>
+        <div class="alert alert-danger"><?php echo htmlspecialchars($page_error); ?></div>
+    <?php endif; ?>
 
-<?php if (!empty($page_error)): ?>
-    <div class="alert alert-danger"><?php echo htmlspecialchars($page_error); ?></div>
-<?php endif; ?>
+    <?php if (!empty($page_success)): ?>
+        <div class="alert alert-success"><?php echo htmlspecialchars($page_success); ?></div>
+    <?php endif; ?>
 
-<?php if (!empty($page_success)): ?>
-    <div class="alert alert-success"><?php echo htmlspecialchars($page_success); ?></div>
-<?php endif; ?>
-
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0">My Certificates</h5>
-            </div>
-            <div class="card-body">
-                <?php if (empty($certificates)): ?>
-                    <div class="alert alert-info">
-                        <p>No certificates found. You can request certificates for approved registrations.</p>
-                        <p><a href="certificate.php" class="btn btn-primary">Request Certificate</a></p>
-                    </div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Certificate Type</th>
-                                    <th>Certificate Number</th>
-                                    <th>Name</th>
-                                    <th>Issue Date</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($certificates as $certificate): ?>
-                                    <tr>
-                                        <td>
-                                            <?php if ($certificate['certificate_type'] === 'Birth'): ?>
-                                                <span class="badge badge-primary">Birth</span>
-                                            <?php elseif ($certificate['certificate_type'] === 'Death'): ?>
-                                                <span class="badge badge-danger">Death</span>
-                                            <?php elseif ($certificate['certificate_type'] === 'Marriage'): ?>
-                                                <span class="badge badge-success">Marriage</span>
-                                            <?php elseif ($certificate['certificate_type'] === 'Divorce'): ?>
-                                                <span class="badge badge-warning">Divorce</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td><?php echo htmlspecialchars($certificate['certificate_number']); ?></td>
-                                        <td><?php echo htmlspecialchars($certificate['name_display']); ?></td>
-                                        <td><?php echo date('Y-m-d', strtotime($certificate['issue_date'])); ?></td>
-                                        <td>
-                                            <?php if ($certificate['status'] === 'Issued'): ?>
-                                                <span class="badge badge-success">Issued</span>
-                                            <?php elseif ($certificate['status'] === 'Revoked'): ?>
-                                                <span class="badge badge-danger">Revoked</span>
-                                            <?php elseif ($certificate['status'] === 'Expired'): ?>
-                                                <span class="badge badge-warning">Expired</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <a href="certificate.php?certificate_id=<?php echo $certificate['certificate_id']; ?>" class="btn btn-sm btn-primary">
-                                                <i class="fa fa-eye"></i> View
-                                            </a>
-
-                                            <button class="btn btn-sm btn-success" onclick="window.open('certificate.php?certificate_id=<?php echo $certificate['certificate_id']; ?>&print=1', '_blank')">
-                                                <i class="fa fa-print"></i> Print
-                                            </button>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
+    <div class="form-container">
+        <div class="form-header">
+            <h2 class="form-title">My Certificates</h2>
+            <p class="form-description">View and manage your issued certificates.</p>
         </div>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0">Certificate Information</h5>
-            </div>
-            <div class="card-body">
+        <div class="form-section">
+            <h3 class="form-section-title">Certificate List</h3>
+
+            <?php if (empty($certificates)): ?>
                 <div class="alert alert-info">
-                    <h5>About Certificates</h5>
-                    <p>Certificates are official documents that provide proof of registration for vital events such as births, deaths, marriages, and divorces.</p>
-                    <p>Each certificate has a unique certificate number and can be verified by the issuing authority.</p>
-                    <p>Certificates can be printed for official use or shared electronically.</p>
+                    <p>No certificates found. You can request certificates for approved registrations.</p>
+                    <div class="text-center mt-3">
+                        <a href="certificate_request.php" class="btn btn-primary">
+                            <i class="fa fa-certificate"></i> Request Certificate
+                        </a>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Certificate Type</th>
+                                <th>Certificate Number</th>
+                                <th>Name</th>
+                                <th>Issue Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($certificates as $certificate): ?>
+                                <tr>
+                                    <td>
+                                        <?php if ($certificate['certificate_type'] === 'Birth'): ?>
+                                            <span class="badge badge-primary">Birth</span>
+                                        <?php elseif ($certificate['certificate_type'] === 'Death'): ?>
+                                            <span class="badge badge-danger">Death</span>
+                                        <?php elseif ($certificate['certificate_type'] === 'Marriage'): ?>
+                                            <span class="badge badge-success">Marriage</span>
+                                        <?php elseif ($certificate['certificate_type'] === 'Divorce'): ?>
+                                            <span class="badge badge-warning">Divorce</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><?php echo htmlspecialchars($certificate['certificate_number']); ?></td>
+                                    <td><?php echo htmlspecialchars($certificate['name_display']); ?></td>
+                                    <td><?php echo date('Y-m-d', strtotime($certificate['issue_date'])); ?></td>
+                                    <td>
+                                        <?php if ($certificate['status'] === 'Issued'): ?>
+                                            <span class="badge badge-success">Issued</span>
+                                        <?php elseif ($certificate['status'] === 'Revoked'): ?>
+                                            <span class="badge badge-danger">Revoked</span>
+                                        <?php elseif ($certificate['status'] === 'Expired'): ?>
+                                            <span class="badge badge-warning">Expired</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <a href="certificate.php?certificate_id=<?php echo $certificate['certificate_id']; ?>" class="btn btn-sm btn-primary">
+                                            <i class="fa fa-eye"></i> View
+                                        </a>
+
+                                        <button class="btn btn-sm btn-success" onclick="window.open('certificate.php?certificate_id=<?php echo $certificate['certificate_id']; ?>&print=1', '_blank')">
+                                            <i class="fa fa-print"></i> Print
+                                        </button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <div class="form-section">
+            <h3 class="form-section-title">Certificate Information</h3>
+
+            <div class="alert alert-info">
+                <h5>About Certificates</h5>
+                <p>Certificates are official documents that provide proof of registration for vital events such as births, deaths, marriages, and divorces.</p>
+                <p>Each certificate has a unique certificate number and can be verified by the issuing authority.</p>
+                <p>Certificates can be printed for official use or shared electronically.</p>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Certificate Types</h5>
+                    <ul>
+                        <li><strong>Birth Certificate:</strong> Proves identity, citizenship, and family relationships</li>
+                        <li><strong>Death Certificate:</strong> Required for settling estates, insurance claims, and legal matters</li>
+                        <li><strong>Marriage Certificate:</strong> Proves marital status for legal and administrative purposes</li>
+                        <li><strong>Divorce Certificate:</strong> Documents the legal dissolution of a marriage</li>
+                    </ul>
                 </div>
 
-                <div class="row">
-                    <div class="col-md-6">
-                        <h5>Certificate Types</h5>
-                        <ul>
-                            <li><strong>Birth Certificate:</strong> Proves identity, citizenship, and family relationships</li>
-                            <li><strong>Death Certificate:</strong> Required for settling estates, insurance claims, and legal matters</li>
-                            <li><strong>Marriage Certificate:</strong> Proves marital status for legal and administrative purposes</li>
-                            <li><strong>Divorce Certificate:</strong> Documents the legal dissolution of a marriage</li>
-                        </ul>
-                    </div>
-
-                    <div class="col-md-6">
-                        <h5>Certificate Status</h5>
-                        <ul>
-                            <li><strong>Issued:</strong> Certificate is valid and can be used for official purposes</li>
-                            <li><strong>Revoked:</strong> Certificate has been invalidated due to errors or fraud</li>
-                            <li><strong>Expired:</strong> Certificate is no longer valid (if applicable)</li>
-                        </ul>
-                    </div>
+                <div class="col-md-6">
+                    <h5>Certificate Status</h5>
+                    <ul>
+                        <li><strong>Issued:</strong> Certificate is valid and can be used for official purposes</li>
+                        <li><strong>Revoked:</strong> Certificate has been invalidated due to errors or fraud</li>
+                        <li><strong>Expired:</strong> Certificate is no longer valid (if applicable)</li>
+                    </ul>
                 </div>
             </div>
         </div>

@@ -44,14 +44,17 @@
         </div>
     </footer>
 
-    <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Custom Dropdown Fix Script -->
+    <script src="js/dropdown-fix.js"></script>
 
-    <!-- Bootstrap Core JavaScript -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Modal Fix Script -->
+    <script src="js/modal-fix.js"></script>
 
     <!-- Main Application JavaScript -->
     <script src="js/app.js"></script>
+
+    <!-- Form Helper JavaScript -->
+    <script src="js/form-helpers.js"></script>
 
     <?php if (isset($additional_js)): ?>
         <?php foreach ($additional_js as $js): ?>

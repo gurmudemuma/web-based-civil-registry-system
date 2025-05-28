@@ -19,7 +19,7 @@ try {
     $deaths = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
     // Log the activity
-    log_user_activity($_SESSION['user_id'], 'view_deaths', "Viewed death report");
+    log_activity("Viewed death report", 'view_deaths', 0);
     
 } catch (Exception $e) {
     $error_message = $e->getMessage();
@@ -34,7 +34,7 @@ try {
 </head>
 <body>
     <div id="wrapper">
-        <?php include 'citynavbar.php'; ?>
+        <?php include 'townnavbar.php'; ?>
         
         <div id="page-wrapper">
             <div class="container-fluid">

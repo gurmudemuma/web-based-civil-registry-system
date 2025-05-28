@@ -1,7 +1,7 @@
 <?php
 /**
  * Town Management Module
- * 
+ *
  * This module handles the management of towns in the Civil and Vital Event Registration System.
  */
 
@@ -35,10 +35,10 @@ $town_id = 0;
 // Get town list
 $town_list = [];
 try {
-    $sql = "SELECT t.*, COUNT(k.kebele_id) as kebele_count 
-            FROM towns t 
-            LEFT JOIN kebeles k ON t.town_id = k.town_id 
-            GROUP BY t.town_id 
+    $sql = "SELECT t.*, COUNT(k.kebele_id) as kebele_count
+            FROM towns t
+            LEFT JOIN kebeles k ON t.town_id = k.town_id
+            GROUP BY t.town_id
             ORDER BY t.town_name";
     $town_list = $db->getRecords($sql);
 } catch (Exception $e) {
@@ -49,12 +49,12 @@ try {
 if (isset($_GET['edit']) && is_numeric($_GET['edit'])) {
     $town_id = intval($_GET['edit']);
     $edit_mode = true;
-    
+
     // Get town data
     try {
         $sql = "SELECT * FROM towns WHERE town_id = ?";
         $town_data = $db->getRecord($sql, [$town_id]);
-        
+
         if ($town_data) {
             $form_data = $town_data;
         } else {
@@ -70,29 +70,29 @@ if (isset($_GET['edit']) && is_numeric($_GET['edit'])) {
 // Check if delete mode
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $town_id = intval($_GET['delete']);
-    
+
     // Check if town exists
     try {
         $sql = "SELECT * FROM towns WHERE town_id = ?";
         $town_data = $db->getRecord($sql, [$town_id]);
-        
+
         if (!$town_data) {
             $page_error = 'Town not found.';
         } else {
             // Check if town has kebeles
             $sql = "SELECT COUNT(*) as count FROM kebeles WHERE town_id = ?";
             $kebele_count = $db->getRecord($sql, [$town_id]);
-            
+
             if ($kebele_count && $kebele_count['count'] > 0) {
                 $page_error = 'Cannot delete town because it has kebeles. Please delete the kebeles first.';
             } else {
                 // Delete town
                 $result = $db->delete('towns', 'town_id = ?', [$town_id]);
-                
+
                 if ($result) {
                     // Log the activity
-                    $security->logUserActivity($session->getUserId(), 'town_management', 'Deleted town: ' . $town_data['town_name']);
-                    
+                    log_activity('Deleted town: ' . $town_data['town_name'], 'town_management', $town_id);
+
                     $page_success = 'Town deleted successfully.';
                 } else {
                     $page_error = 'Failed to delete town.';
@@ -117,16 +117,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'zone' => trim($_POST['zone'] ?? ''),
             'description' => trim($_POST['description'] ?? '')
         ];
-        
+
         // Validate form data
         if (empty($form_data['town_name'])) {
             $validation_errors['town_name'] = 'Town name is required.';
+        } elseif (!preg_match('/^[A-Za-z\s\-\.]+$/', $form_data['town_name'])) {
+            $validation_errors['town_name'] = 'Town name should contain only letters, spaces, hyphens, and periods.';
         }
-        
+
         if (empty($form_data['region'])) {
             $validation_errors['region'] = 'Region is required.';
+        } elseif (!preg_match('/^[A-Za-z\s\-\.]+$/', $form_data['region'])) {
+            $validation_errors['region'] = 'Region should contain only letters, spaces, hyphens, and periods.';
         }
-        
+
+        if (!empty($form_data['zone']) && !preg_match('/^[A-Za-z0-9\s\-\.]+$/', $form_data['zone'])) {
+            $validation_errors['zone'] = 'Zone should contain only letters, numbers, spaces, hyphens, and periods.';
+        }
+
+        if (!empty($form_data['description']) && !preg_match('/^[A-Za-z0-9\s\-\.,\/\(\)\'\"\:\;]+$/', $form_data['description'])) {
+            $validation_errors['description'] = 'Description should contain only letters, numbers, spaces, and common punctuation.';
+        }
+
         // If no validation errors, save the data
         if (empty($validation_errors)) {
             try {
@@ -140,13 +152,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'updated_at' => date('Y-m-d H:i:s'),
                         'updated_by' => $session->getUserId()
                     ];
-                    
+
                     $result = $db->update('towns', $update_data, 'town_id = ?', [$town_id]);
-                    
+
                     if ($result) {
                         // Log the activity
-                        $security->logUserActivity($session->getUserId(), 'town_management', 'Updated town: ' . $form_data['town_name']);
-                        
+                        log_activity('Updated town: ' . $form_data['town_name'], 'town_management', $town_id);
+
                         $page_success = 'Town updated successfully.';
                         $edit_mode = false;
                         $form_data = [];
@@ -163,28 +175,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'created_at' => date('Y-m-d H:i:s'),
                         'created_by' => $session->getUserId()
                     ];
-                    
+
                     $result = $db->insert('towns', $insert_data);
-                    
+
                     if ($result) {
                         // Log the activity
-                        $security->logUserActivity($session->getUserId(), 'town_management', 'Created town: ' . $form_data['town_name']);
-                        
+                        log_activity('Created town: ' . $form_data['town_name'], 'town_management', $result);
+
                         $page_success = 'Town created successfully.';
                         $form_data = [];
                     } else {
                         $page_error = 'Failed to create town.';
                     }
                 }
-                
+
                 // Refresh town list
-                $sql = "SELECT t.*, COUNT(k.kebele_id) as kebele_count 
-                        FROM towns t 
-                        LEFT JOIN kebeles k ON t.town_id = k.town_id 
-                        GROUP BY t.town_id 
+                $sql = "SELECT t.*, COUNT(k.kebele_id) as kebele_count
+                        FROM towns t
+                        LEFT JOIN kebeles k ON t.town_id = k.town_id
+                        GROUP BY t.town_id
                         ORDER BY t.town_name";
                 $town_list = $db->getRecords($sql);
-                
+
             } catch (Exception $e) {
                 $page_error = 'Error saving town: ' . $e->getMessage();
             }
@@ -219,7 +231,7 @@ include_template('global_header', [
             <div class="card-body">
                 <form method="post" action="<?php echo $edit_mode ? htmlspecialchars($_SERVER['PHP_SELF'] . '?edit=' . $town_id) : htmlspecialchars($_SERVER['PHP_SELF']); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                    
+
                     <div class="form-group">
                         <label for="town_name">Town Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control <?php echo isset($validation_errors['town_name']) ? 'is-invalid' : ''; ?>" id="town_name" name="town_name" value="<?php echo htmlspecialchars($form_data['town_name'] ?? ''); ?>">
@@ -227,7 +239,7 @@ include_template('global_header', [
                             <div class="invalid-feedback"><?php echo $validation_errors['town_name']; ?></div>
                         <?php endif; ?>
                     </div>
-                    
+
                     <div class="form-group">
                         <label for="region">Region <span class="text-danger">*</span></label>
                         <input type="text" class="form-control <?php echo isset($validation_errors['region']) ? 'is-invalid' : ''; ?>" id="region" name="region" value="<?php echo htmlspecialchars($form_data['region'] ?? ''); ?>">
@@ -235,17 +247,17 @@ include_template('global_header', [
                             <div class="invalid-feedback"><?php echo $validation_errors['region']; ?></div>
                         <?php endif; ?>
                     </div>
-                    
+
                     <div class="form-group">
                         <label for="zone">Zone</label>
                         <input type="text" class="form-control" id="zone" name="zone" value="<?php echo htmlspecialchars($form_data['zone'] ?? ''); ?>">
                     </div>
-                    
+
                     <div class="form-group">
                         <label for="description">Description</label>
                         <textarea class="form-control" id="description" name="description" rows="3"><?php echo htmlspecialchars($form_data['description'] ?? ''); ?></textarea>
                     </div>
-                    
+
                     <div class="form-group">
                         <button type="submit" class="btn btn-primary">
                             <i class="fa fa-save"></i> <?php echo $edit_mode ? 'Update Town' : 'Add Town'; ?>
@@ -264,7 +276,7 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-8">
         <div class="card">
             <div class="card-header bg-primary text-white">
@@ -324,3 +336,5 @@ include_template('global_header', [
 // Include footer template
 include_template('global_footer');
 ?>
+
+

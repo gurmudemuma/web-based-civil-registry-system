@@ -33,10 +33,10 @@ $additional_js = [
 $user_id = $session->getUserId();
 
 // Get user details
-$sql = "SELECT a.*, k.kebele_name, t.town_name 
-        FROM account a 
-        LEFT JOIN kebeles k ON a.kebele_id = k.kebele_id 
-        LEFT JOIN towns t ON a.town_id = t.town_id 
+$sql = "SELECT a.*, k.kebele_name, t.town_name
+        FROM account a
+        LEFT JOIN kebeles k ON a.kebele_id = k.kebele_id
+        LEFT JOIN towns t ON a.town_id = t.town_id
         WHERE a.account_id = ?";
 $user = $db->getRecord($sql, [$user_id]);
 
@@ -63,56 +63,56 @@ if ($person_id) {
     if ($result) {
         $stats['total_birth'] += $result['COUNT(*)'];
     }
-    
+
     // Check if person is a father in any birth record
     $sql = "SELECT COUNT(*) FROM birth_records WHERE father_id = ?";
     $result = $db->getRecord($sql, [$person_id]);
     if ($result) {
         $stats['total_birth'] += $result['COUNT(*)'];
     }
-    
+
     // Check if person is a mother in any birth record
     $sql = "SELECT COUNT(*) FROM birth_records WHERE mother_id = ?";
     $result = $db->getRecord($sql, [$person_id]);
     if ($result) {
         $stats['total_birth'] += $result['COUNT(*)'];
     }
-    
+
     // Get death registrations
     $sql = "SELECT COUNT(*) FROM death_records WHERE person_id = ?";
     $result = $db->getRecord($sql, [$person_id]);
     if ($result) {
         $stats['total_death'] = $result['COUNT(*)'];
     }
-    
+
     // Get marriage registrations (as husband)
     $sql = "SELECT COUNT(*) FROM marriage_records WHERE husband_id = ?";
     $result = $db->getRecord($sql, [$person_id]);
     if ($result) {
         $stats['total_marriage'] += $result['COUNT(*)'];
     }
-    
+
     // Get marriage registrations (as wife)
     $sql = "SELECT COUNT(*) FROM marriage_records WHERE wife_id = ?";
     $result = $db->getRecord($sql, [$person_id]);
     if ($result) {
         $stats['total_marriage'] += $result['COUNT(*)'];
     }
-    
+
     // Get divorce registrations (as husband)
     $sql = "SELECT COUNT(*) FROM divorce_records WHERE husband_id = ?";
     $result = $db->getRecord($sql, [$person_id]);
     if ($result) {
         $stats['total_divorce'] += $result['COUNT(*)'];
     }
-    
+
     // Get divorce registrations (as wife)
     $sql = "SELECT COUNT(*) FROM divorce_records WHERE wife_id = ?";
     $result = $db->getRecord($sql, [$person_id]);
     if ($result) {
         $stats['total_divorce'] += $result['COUNT(*)'];
     }
-    
+
     // Get certificates
     $sql = "SELECT COUNT(*) FROM certificates WHERE issued_to = ?";
     $result = $db->getRecord($sql, [$person_id]);
@@ -122,7 +122,7 @@ if ($person_id) {
 }
 
 // Get recent registrations
-$sql = "SELECT 'Birth' as type, b.registration_number, b.registration_date, b.status, 
+$sql = "SELECT 'Birth' as type, b.registration_number, b.registration_date, b.status,
         CONCAT(p.first_name, ' ', p.last_name) as person_name
         FROM birth_records b
         JOIN persons p ON b.child_id = p.person_id
@@ -150,15 +150,15 @@ $sql = "SELECT 'Birth' as type, b.registration_number, b.registration_date, b.st
         ORDER BY registration_date DESC
         LIMIT 10";
 $recent_registrations = $db->getRecords($sql, [
-    $person_id, $person_id, $person_id, 
-    $person_id, 
-    $person_id, $person_id, 
+    $person_id, $person_id, $person_id,
+    $person_id,
+    $person_id, $person_id,
     $person_id, $person_id
 ]);
 
 // Get recent certificates
 $sql = "SELECT c.certificate_number, c.certificate_type, c.issue_date, c.status,
-        CASE 
+        CASE
             WHEN c.certificate_type = 'Birth' THEN CONCAT(p.first_name, ' ', p.last_name)
             WHEN c.certificate_type = 'Death' THEN CONCAT(p.first_name, ' ', p.last_name)
             WHEN c.certificate_type = 'Marriage' THEN CONCAT(p1.first_name, ' ', p1.last_name, ' & ', p2.first_name, ' ', p2.last_name)
@@ -215,22 +215,22 @@ include_template('global_header', [
     <div class="card-body">
         <div class="row">
             <div class="col-md-3">
-                <a href="birth_registration.php" class="btn btn-primary btn-block mb-3">
+                <a href="birth_registration_form.php" class="btn btn-primary btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Birth Registration
                 </a>
             </div>
             <div class="col-md-3">
-                <a href="death_registration.php" class="btn btn-danger btn-block mb-3">
+                <a href="death_registration_form.php" class="btn btn-danger btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Death Registration
                 </a>
             </div>
             <div class="col-md-3">
-                <a href="marriage_registration.php" class="btn btn-success btn-block mb-3">
+                <a href="marriage_registration_form.php" class="btn btn-success btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Marriage Registration
                 </a>
             </div>
             <div class="col-md-3">
-                <a href="divorce_registration.php" class="btn btn-warning btn-block mb-3">
+                <a href="divorce_registration_form.php" class="btn btn-warning btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Divorce Registration
                 </a>
             </div>
@@ -271,7 +271,7 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-3">
         <div class="card mb-3">
             <div class="card-header bg-danger text-white">
@@ -286,7 +286,7 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-3">
         <div class="card mb-3">
             <div class="card-header bg-success text-white">
@@ -301,7 +301,7 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-3">
         <div class="card mb-3">
             <div class="card-header bg-warning text-white">
@@ -374,7 +374,7 @@ include_template('global_header', [
                                         <i class="fa fa-eye"></i> View
                                     </a>
                                     <?php if ($reg['status'] == 'Approved'): ?>
-                                        <a href="request_certificate.php?type=<?php echo urlencode($reg['type']); ?>&reg_number=<?php echo urlencode($reg['registration_number']); ?>" class="btn btn-sm btn-success">
+                                        <a href="certificate_request.php?type=<?php echo strtolower(urlencode($reg['type'])); ?>" class="btn btn-sm btn-success">
                                             <i class="fa fa-certificate"></i> Request Certificate
                                         </a>
                                     <?php endif; ?>
@@ -457,6 +457,65 @@ include_template('global_header', [
     </div>
     <div class="card-footer bg-white">
         <a href="my_certificates.php" class="btn btn-primary">View All My Certificates</a>
+    </div>
+</div>
+
+<!-- My Reports Section -->
+<div class="card mt-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="card-title mb-0">My Reports</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-child fa-3x text-primary mb-3"></i>
+                        <h5>Birth Reports</h5>
+                        <p class="small">View your birth registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=birth" class="btn btn-sm btn-primary w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-plus-square fa-3x text-danger mb-3"></i>
+                        <h5>Death Reports</h5>
+                        <p class="small">View your death registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=death" class="btn btn-sm btn-danger w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-heart fa-3x text-success mb-3"></i>
+                        <h5>Marriage Reports</h5>
+                        <p class="small">View your marriage registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=marriage" class="btn btn-sm btn-success w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-chain-broken fa-3x text-warning mb-3"></i>
+                        <h5>Divorce Reports</h5>
+                        <p class="small">View your divorce registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=divorce" class="btn btn-sm btn-warning w-100">View</a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

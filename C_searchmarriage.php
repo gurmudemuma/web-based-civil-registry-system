@@ -25,8 +25,8 @@ if(isset($_POST['search']) && !empty($_POST['searchin'])) {
         $search_results = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
         // Log the search activity
-        log_user_activity($_SESSION['user_id'], 'search_marriage', "Searched for: $search_term");
-        
+        log_activity("Searched for: $search_term", 'search_marriage', 0);
+
     } catch (Exception $e) {
         $error_message = "An error occurred while searching. Please try again.";
         error_log("Search error: " . $e->getMessage());
@@ -40,7 +40,7 @@ include 'userhead.php';
 <body>
     <div id="wrapper">
         <!-- Navigation -->
-        <?php include 'citynavbar.php'; ?>
+        <?php include 'townnavbar.php'; ?>
         
         <div id="page-wrapper">
             <div class="container-fluid">
@@ -58,6 +58,7 @@ include 'userhead.php';
                 <div class="row">
                     <div class="col-lg-12">
                         <form name="search_form" method="post" class="form-inline">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                             <div class="form-group">
                                 <label for="searchin">Search Marriage: </label>
                                 <input type="text" id="searchin" placeholder="Enter Marriage ID or Names" 

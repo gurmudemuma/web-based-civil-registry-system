@@ -72,9 +72,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         ]);
 
         // Log the activity
-        log_user_activity($_SESSION['user_id'], 'birth_registration', "Registered birth for $fname $lname");
+        log_activity("Registered birth for $fname $lname", 'birth_registration', $conn->lastInsertId());
         log_audit($_SESSION['user_id'], 'create', 'birthregistration', $conn->lastInsertId());
-
+        
         $success_message = "Birth registration completed successfully. Child ID: $child_id";
 
     } catch (Exception $e) {
@@ -91,7 +91,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 </head>
 <body>
     <div id="wrapper">
-        <?php include 'citynavbar.php'; ?>
+        <?php include 'townnavbar.php'; ?>
 
         <div id="page-wrapper">
             <div class="container-fluid">
@@ -111,6 +111,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 <div class="row">
                     <form method="post" enctype="multipart/form-data" class="form-horizontal">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>First Name</label>

@@ -305,7 +305,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['confirm']) && $_POST['
                     </ul>
                     <p class="text-danger"><strong>Warning:</strong> This may modify your database.</p>
                     
-                    <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
+                    <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">">
                         <div class="form-group">
                             <label for="confirm">Type "YES" to confirm:</label>
                             <input type="text" name="confirm" id="confirm" class="form-control" required>

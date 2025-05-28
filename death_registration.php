@@ -1,7 +1,7 @@
 <?php
 /**
  * Death Registration Module
- * 
+ *
  * This module handles the registration of deaths in the Civil and Vital Event Registration System.
  */
 
@@ -30,26 +30,26 @@ $kebele_list = [];
 try {
     if ($session->isAdmin() || $session->isTownAdmin()) {
         // Admin and Town Admin can see all kebeles
-        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name 
-                FROM kebeles k 
-                JOIN towns t ON k.town_id = t.town_id 
+        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name
+                FROM kebeles k
+                JOIN towns t ON k.town_id = t.town_id
                 ORDER BY t.town_name, k.kebele_name";
         $kebele_list = $db->getRecords($sql);
     } elseif ($session->isKebeleAdmin()) {
         // Kebele Admin can only see their kebele
-        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name 
-                FROM kebeles k 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name
+                FROM kebeles k
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ?
                 ORDER BY k.kebele_name";
         $kebele_list = $db->getRecords($sql, [$session->getUserId()]);
     } else {
         // Resident can only see their kebele
-        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name 
-                FROM kebeles k 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name
+                FROM kebeles k
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ?
                 ORDER BY k.kebele_name";
         $kebele_list = $db->getRecords($sql, [$session->getUserId()]);
@@ -63,29 +63,29 @@ $persons_list = [];
 try {
     if ($session->isAdmin() || $session->isTownAdmin()) {
         // Admin and Town Admin can see all persons
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
-                FROM persons p 
-                JOIN kebeles k ON p.kebele_id = k.kebele_id 
-                JOIN towns t ON k.town_id = t.town_id 
+        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name
+                FROM persons p
+                JOIN kebeles k ON p.kebele_id = k.kebele_id
+                JOIN towns t ON k.town_id = t.town_id
                 ORDER BY p.fname, p.lname";
         $persons_list = $db->getRecords($sql);
     } elseif ($session->isKebeleAdmin()) {
         // Kebele Admin can only see persons in their kebele
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
-                FROM persons p 
-                JOIN kebeles k ON p.kebele_id = k.kebele_id 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name
+                FROM persons p
+                JOIN kebeles k ON p.kebele_id = k.kebele_id
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ?
                 ORDER BY p.fname, p.lname";
         $persons_list = $db->getRecords($sql, [$session->getUserId()]);
     } else {
         // Resident can only see persons in their kebele
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
-                FROM persons p 
-                JOIN kebeles k ON p.kebele_id = k.kebele_id 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name
+                FROM persons p
+                JOIN kebeles k ON p.kebele_id = k.kebele_id
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ?
                 ORDER BY p.fname, p.lname";
         $persons_list = $db->getRecords($sql, [$session->getUserId()]);
@@ -111,60 +111,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'kebele_id' => intval($_POST['kebele_id'] ?? 0),
             'notes' => trim($_POST['notes'] ?? '')
         ];
-        
+
         // Validate form data
         if ($form_data['person_id'] <= 0) {
             $validation_errors['person_id'] = 'Person is required.';
         }
-        
+
         if (empty($form_data['date_of_death'])) {
             $validation_errors['date_of_death'] = 'Date of death is required.';
         } elseif (strtotime($form_data['date_of_death']) > time()) {
             $validation_errors['date_of_death'] = 'Date of death cannot be in the future.';
         }
-        
+
         if (empty($form_data['place_of_death'])) {
             $validation_errors['place_of_death'] = 'Place of death is required.';
+        } else if (!preg_match('/^[A-Za-z0-9\s\-\.,\/]+$/', $form_data['place_of_death'])) {
+            $validation_errors['place_of_death'] = 'Place of death should contain only letters, numbers, spaces, and common punctuation.';
         }
-        
+
         if (empty($form_data['cause_of_death'])) {
             $validation_errors['cause_of_death'] = 'Cause of death is required.';
+        } else if (!preg_match('/^[A-Za-z0-9\s\-\.,\/\(\)]+$/', $form_data['cause_of_death'])) {
+            $validation_errors['cause_of_death'] = 'Cause of death should contain only letters, numbers, spaces, and common punctuation.';
         }
-        
+
         if (empty($form_data['informant_name'])) {
             $validation_errors['informant_name'] = 'Informant name is required.';
+        } else if (!preg_match('/^[A-Za-z\s\-\.]+$/', $form_data['informant_name'])) {
+            $validation_errors['informant_name'] = 'Informant name should contain only letters, spaces, hyphens, and periods.';
         }
-        
+
         if (empty($form_data['informant_relationship'])) {
             $validation_errors['informant_relationship'] = 'Informant relationship is required.';
+        } else if (!preg_match('/^[A-Za-z\s\-]+$/', $form_data['informant_relationship'])) {
+            $validation_errors['informant_relationship'] = 'Informant relationship should contain only letters, spaces, and hyphens.';
         }
-        
+
         if ($form_data['kebele_id'] <= 0) {
             $validation_errors['kebele_id'] = 'Kebele is required.';
         }
-        
+
+        // Validate notes if provided
+        if (!empty($form_data['notes']) && !preg_match('/^[A-Za-z0-9\s\-\.,\/\(\)\'\"\:\;]+$/', $form_data['notes'])) {
+            $validation_errors['notes'] = 'Notes should contain only letters, numbers, spaces, and common punctuation.';
+        }
+
         // If no validation errors, save the data
         if (empty($validation_errors)) {
             try {
                 // Begin transaction
                 $db->beginTransaction();
-                
+
                 // Check if person exists
                 $sql = "SELECT * FROM persons WHERE person_id = ?";
                 $person = $db->getRecord($sql, [$form_data['person_id']]);
-                
+
                 if (!$person) {
                     throw new Exception('Person not found.');
                 }
-                
+
                 // Check if person is already deceased
                 $sql = "SELECT * FROM death_records WHERE person_id = ?";
                 $existing_death = $db->getRecord($sql, [$form_data['person_id']]);
-                
+
                 if ($existing_death) {
                     throw new Exception('Death record already exists for this person.');
                 }
-                
+
                 // Create death record
                 $death_data = [
                     'person_id' => $form_data['person_id'],
@@ -179,42 +192,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'registered_by' => $session->getUserId(),
                     'registered_at' => date('Y-m-d H:i:s')
                 ];
-                
+
                 $death_id = $db->insert('death_records', $death_data);
-                
+
                 if (!$death_id) {
                     throw new Exception('Failed to create death record.');
                 }
-                
+
                 // Update person status
                 $update_data = [
                     'status' => 'deceased',
                     'updated_at' => date('Y-m-d H:i:s'),
                     'updated_by' => $session->getUserId()
                 ];
-                
+
                 $result = $db->update('persons', $update_data, 'person_id = ?', [$form_data['person_id']]);
-                
+
                 if (!$result) {
                     throw new Exception('Failed to update person status.');
                 }
-                
+
                 // Log the activity
-                $security->logUserActivity($session->getUserId(), 'death_registration', 'Death registration created for ' . $person['fname'] . ' ' . $person['lname']);
-                
+                log_activity('Death registration created for ' . $person['fname'] . ' ' . $person['lname'], 'death_registration', $death_id);
+
                 // Commit transaction
                 $db->commit();
-                
+
                 // Set success message
                 $page_success = 'Death registration submitted successfully.';
-                
+
                 // Clear form data
                 $form_data = [];
-                
+
             } catch (Exception $e) {
                 // Rollback transaction
                 $db->rollback();
-                
+
                 $page_error = 'Error saving death registration: ' . $e->getMessage();
             }
         }
@@ -248,11 +261,11 @@ include_template('global_header', [
             <div class="card-body">
                 <form method="post" action="<?php echo htmlspecialchars($_SERVER['PHP_SELF']); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <h5 class="mb-3">Deceased Person Information</h5>
-                            
+
                             <div class="form-group">
                                 <label for="person_id">Person <span class="text-danger">*</span></label>
                                 <select class="form-control <?php echo isset($validation_errors['person_id']) ? 'is-invalid' : ''; ?>" id="person_id" name="person_id">
@@ -267,7 +280,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['person_id']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="date_of_death">Date of Death <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control <?php echo isset($validation_errors['date_of_death']) ? 'is-invalid' : ''; ?>" id="date_of_death" name="date_of_death" value="<?php echo htmlspecialchars($form_data['date_of_death'] ?? ''); ?>">
@@ -275,7 +288,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['date_of_death']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="place_of_death">Place of Death <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['place_of_death']) ? 'is-invalid' : ''; ?>" id="place_of_death" name="place_of_death" value="<?php echo htmlspecialchars($form_data['place_of_death'] ?? ''); ?>">
@@ -283,7 +296,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['place_of_death']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="cause_of_death">Cause of Death <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['cause_of_death']) ? 'is-invalid' : ''; ?>" id="cause_of_death" name="cause_of_death" value="<?php echo htmlspecialchars($form_data['cause_of_death'] ?? ''); ?>">
@@ -292,10 +305,10 @@ include_template('global_header', [
                                 <?php endif; ?>
                             </div>
                         </div>
-                        
+
                         <div class="col-md-6">
                             <h5 class="mb-3">Informant Information</h5>
-                            
+
                             <div class="form-group">
                                 <label for="informant_name">Informant Name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['informant_name']) ? 'is-invalid' : ''; ?>" id="informant_name" name="informant_name" value="<?php echo htmlspecialchars($form_data['informant_name'] ?? ''); ?>">
@@ -303,7 +316,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['informant_name']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="informant_relationship">Relationship to Deceased <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['informant_relationship']) ? 'is-invalid' : ''; ?>" id="informant_relationship" name="informant_relationship" value="<?php echo htmlspecialchars($form_data['informant_relationship'] ?? ''); ?>">
@@ -311,7 +324,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['informant_relationship']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="kebele_id">Kebele <span class="text-danger">*</span></label>
                                 <select class="form-control <?php echo isset($validation_errors['kebele_id']) ? 'is-invalid' : ''; ?>" id="kebele_id" name="kebele_id">
@@ -326,14 +339,14 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['kebele_id']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="notes">Additional Notes</label>
                                 <textarea class="form-control" id="notes" name="notes" rows="3"><?php echo htmlspecialchars($form_data['notes'] ?? ''); ?></textarea>
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="form-group mt-4">
                         <button type="submit" class="btn btn-primary">
                             <i class="fa fa-save"></i> Submit Registration

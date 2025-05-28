@@ -42,9 +42,22 @@ class SessionManager {
         ini_set('session.cookie_httponly', 1);
         ini_set('session.use_only_cookies', 1);
         ini_set('session.cookie_secure', isset($_SERVER['HTTPS']) ? 1 : 0);
-        ini_set('session.cookie_samesite', 'Strict');
+        ini_set('session.cookie_samesite', 'Lax'); // Changed from Strict to Lax for better compatibility
         ini_set('session.gc_maxlifetime', SESSION_LIFETIME);
         ini_set('session.use_strict_mode', 1);
+
+        // Ensure session data is saved
+        ini_set('session.save_path', sys_get_temp_dir());
+
+        // Set session cookie parameters
+        session_set_cookie_params([
+            'lifetime' => SESSION_LIFETIME,
+            'path' => '/',
+            'domain' => '',
+            'secure' => isset($_SERVER['HTTPS']),
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
 
         // Set session name
         session_name(SESSION_NAME);
@@ -70,6 +83,11 @@ class SessionManager {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+
+        // Debug session initialization with more detailed information
+        error_log("Session initialized. ID: " . session_id() . ", Status: " . session_status() .
+                 ", User Agent: " . (isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : 'unknown') .
+                 ", IP: " . (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown'));
 
         // Check if session has expired
         if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > SESSION_LIFETIME)) {
@@ -248,6 +266,11 @@ class SessionManager {
             $this->destroy();
         }
 
+        // Ensure session is started
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
         // Set session variables
         $_SESSION['user_id'] = $user['account_id'];
         $_SESSION['username'] = $user['username'];
@@ -258,6 +281,15 @@ class SessionManager {
         $_SESSION['created'] = time();
         $_SESSION['last_activity'] = time();
 
+        // Force session data to be written
+        session_write_close();
+        session_start();
+
+        // Log session creation
+        error_log("User session created for: {$user['username']} (ID: {$user['account_id']}, Type: {$user['user_type']})");
+        error_log("Session ID: " . session_id());
+        error_log("Session data: " . print_r($_SESSION, true));
+
         // Load user data
         $this->loadUserData();
 
@@ -266,7 +298,19 @@ class SessionManager {
 
     // Check if user is logged in
     public function isLoggedIn() {
-        return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
+        // Ensure session is active
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
+        $is_logged_in = isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
+
+        // Debug log
+        error_log("isLoggedIn check: " . ($is_logged_in ? 'Yes' : 'No') .
+                  ", Session ID: " . session_id() .
+                  ", User ID in session: " . ($_SESSION['user_id'] ?? 'not set'));
+
+        return $is_logged_in;
     }
 
     // Check if user has required role

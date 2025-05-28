@@ -79,22 +79,38 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $db->isConnected()) {
                             log_security_event("Login attempt on inactive account: $username", 'warning');
                         } else {
                             // Verify password
-                            if ($security->verifyPassword($password, $user['password'])) {
+                            if ($security->verifyPassword($password, $user['password'], $user['account_id'])) { // Pass account_id
                                 // Log successful login attempt
                                 $security->logLoginAttempt($username, $_SERVER['REMOTE_ADDR'], true);
 
-                                // If password is using old hash method, update it
-                                if (!password_verify($password, $user['password'])) {
-                                    $hashed_password = $security->hashPassword($password);
-                                    $db->update('account', ['password' => $hashed_password], 'account_id = ?', [$user['account_id']]);
-                                    log_security_event("Password updated to secure hash for user: {$user['username']}", 'info');
+                                // The re-hashing logic is now inside verifyPassword, so this block can be simplified or removed
+                                // For now, let's comment it out to avoid duplicate rehashing attempts.
+                                // if (!password_verify($password, $user['password'])) {
+                                //    $hashed_password = $security->hashPassword($password);
+                                //    $db->update('account', ['password' => $hashed_password], 'account_id = ?', [$user['account_id']]);
+                                //    log_security_event("Password updated to secure hash for user: {$user['username']} (from login_page)", 'info');
+                                // }
+
+                                // Create user session with detailed logging
+                                $session_created = $session->createUserSession($user);
+
+                                if (!$session_created) {
+                                    error_log("Failed to create session for user: {$user['username']} (ID: {$user['account_id']})");
+                                    $error = "Failed to create user session. Please try again.";
+                                    // Log security event
+                                    log_security_event("Session creation failed for user: {$user['username']}", 'warning');
+                                } else {
+                                    // Update last login time in database
+                                    $update_result = $db->update('account', ['last_login' => date('Y-m-d H:i:s')], 'account_id = ?', [$user['account_id']]);
+
+                                    if (!$update_result) {
+                                        error_log("Failed to update last login time for user: {$user['username']} (ID: {$user['account_id']})");
+                                        // Non-critical error, don't show to user
+                                    }
+
+                                    // Log detailed login information
+                                    error_log("User login successful: Username: {$user['username']}, ID: {$user['account_id']}, Type: {$user['user_type']}, IP: {$_SERVER['REMOTE_ADDR']}, User Agent: {$_SERVER['HTTP_USER_AGENT']}");
                                 }
-
-                                // Create user session
-                                $session->createUserSession($user);
-
-                                // Update last login time in database
-                                $db->update('account', ['last_login' => date('Y-m-d H:i:s')], 'account_id = ?', [$user['account_id']]);
 
                                 // Handle "Remember Me" functionality
                                 if (isset($_POST['remember'])) {
@@ -102,7 +118,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $db->isConnected()) {
                                 }
 
                                 // Log user activity
-                                $security->logUserActivity($user['account_id'], 'login', 'User logged in');
+                                log_activity('User logged in', 'login', $user['account_id']);
                                 log_security_event("Successful login for user: $username", 'info');
 
                                 // Use the login_redirect.php script to handle redirection
@@ -139,52 +155,254 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $db->isConnected()) {
     <link href="css/modern-business.css" rel="stylesheet">
     <link href="font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css">
     <style>
-        .login-container {
-            max-width: 400px;
-            margin: 100px auto;
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            width: 100%;
+            max-width: 550px; /* Increased container width */
+        }
+        .login-container {
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px 50px; /* Increased padding for more space */
             background: #fff;
-            border-radius: 5px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px; /* Set minimum height */
         }
         .login-header {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 25px;
         }
         .login-header img {
-            max-width: 150px;
-            margin-bottom: 20px;
+            max-width: 120px; /* Increased logo size */
+            margin-bottom: 20px; /* Increased margin */
+        }
+        .login-header h2 {
+            color: #2d3748;
+            font-weight: 700;
+            margin-bottom: 8px; /* Increased margin */
+            font-size: 28px; /* Increased font size */
+        }
+        .login-header p {
+            color: #718096;
+            margin-bottom: 20px; /* Increased margin */
+            font-size: 16px; /* Increased font size */
+        }
+        .login-divider {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+        }
+        .login-divider span:first-child,
+        .login-divider span:last-child {
+            flex: 1;
+            height: 1px;
+            background-color: #e2e8f0;
+        }
+        .login-divider-text {
+            padding: 0 12px;
+            color: #718096;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .form-group {
+            margin-bottom: 25px; /* Increased margin */
+        }
+        .form-group label {
+            font-weight: 500;
+            color: #4a5568;
+            margin-bottom: 8px; /* Increased margin */
+            font-size: 15px; /* Increased font size */
+            display: block;
+        }
+        .form-control {
+            height: 46px; /* Increased height */
+            border: 1px solid #e2e8f0;
+            padding: 10px 15px; /* Increased padding */
+            font-size: 15px; /* Increased font size */
+            width: 100%;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .input-group .form-control {
+            border-radius: 0;
+        }
+        .form-control:focus {
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.15);
+            outline: none;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+        }
+        .input-group-text {
+            background-color: #f7fafc;
+            border: 1px solid #e2e8f0;
+            color: #4a5568;
+            padding: 10px 15px; /* Increased padding */
+            font-size: 15px; /* Increased font size */
+            height: 46px; /* Match input height */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .input-group-text:first-child {
+            border-radius: 6px 0 0 6px;
+            border-right: none;
+        }
+        .input-group-text:last-child {
+            border-radius: 0 6px 6px 0;
+            border-left: none;
+        }
+        .btn-primary {
+            background-color: #4299e1;
+            border: none;
+            height: 46px; /* Increased height */
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 15px; /* Increased font size */
+            letter-spacing: 0.3px;
+            transition: all 0.2s ease;
+            width: 100%;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #3182ce;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(66, 153, 225, 0.2);
+        }
+        .form-check {
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .form-check-input {
+            margin-top: 0.2rem;
+            margin-left: -1.5rem;
+        }
+        .form-check-label {
+            color: #718096;
+            cursor: pointer;
+            font-size: 14px;
         }
         .db-error-notice {
-            background-color: #f8d7da;
-            color: #721c24;
-            padding: 10px;
-            margin-bottom: 15px;
-            border-radius: 4px;
-            text-align: center;
+            background-color: #fff5f5;
+            color: #e53e3e;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #e53e3e;
+            text-align: left;
         }
         .db-fix-link {
             display: inline-block;
             margin-top: 10px;
-            padding: 5px 10px;
-            background-color: #007bff;
+            padding: 8px 16px;
+            background-color: #4a89dc;
             color: white;
             text-decoration: none;
-            border-radius: 4px;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: all 0.3s ease;
         }
-        .credentials-table {
-            margin-top: 20px;
-            width: 100%;
-            border-collapse: collapse;
+        .db-fix-link:hover {
+            background-color: #3a79cc;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 137, 220, 0.4);
+            color: white;
+            text-decoration: none;
+        }
+
+        .text-center a {
+            color: #4a89dc;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+        .text-center a:hover {
+            color: #3a79cc;
+            text-decoration: underline;
+        }
+        .alert {
+            border-radius: 8px;
+            padding: 15px;
             margin-bottom: 20px;
+            border: none;
         }
-        .credentials-table th, .credentials-table td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
+        .alert-danger {
+            background-color: #fff5f5;
+            color: #e53e3e;
+            border-left: 4px solid #e53e3e;
         }
-        .credentials-table th {
-            background-color: #f2f2f2;
+        .alert-success {
+            background-color: #f0fff4;
+            color: #38a169;
+            border-left: 4px solid #38a169;
+        }
+        .login-footer {
+            margin-top: auto;
+            padding-top: 20px;
+        }
+        .btn-outline-secondary {
+            color: #4a5568;
+            border: 1px solid #e2e8f0;
+            background-color: transparent;
+            height: 46px; /* Increased height */
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 15px; /* Increased font size */
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+        .btn-outline-secondary:hover {
+            background-color: #f7fafc;
+            border-color: #cbd5e0;
+            color: #2d3748;
+        }
+        .mb-3 {
+            margin-bottom: 1rem;
+        }
+        .text-muted {
+            color: #718096;
+        }
+        .mt-3 {
+            margin-top: 1rem;
+        }
+        @media (max-width: 576px) {
+            .container {
+                max-width: 100%;
+                padding: 0 15px;
+            }
+            .login-container {
+                padding: 30px; /* Adjusted padding for mobile */
+                min-height: 550px; /* Reduced minimum height for mobile */
+            }
+            .login-header img {
+                max-width: 100px; /* Adjusted logo size for mobile */
+            }
+            .login-header h2 {
+                font-size: 24px; /* Adjusted font size for mobile */
+            }
+            .form-group {
+                margin-bottom: 20px; /* Adjusted margin for mobile */
+            }
+            .btn-primary, .btn-outline-secondary {
+                height: 44px; /* Adjusted height for mobile */
+            }
+            .login-footer {
+                padding-top: 15px; /* Reduced padding for mobile */
+            }
         }
     </style>
 </head>
@@ -193,7 +411,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $db->isConnected()) {
         <div class="login-container">
             <div class="login-header">
                 <img src="images/logo.png" alt="Logo">
-                <h2>Login to <?php echo SYSTEM_NAME; ?></h2>
+                <h2>Welcome Back!</h2>
+                <p class="text-muted">Login to access the system</p>
             </div>
 
             <?php if (!$db->isConnected()): ?>
@@ -220,58 +439,74 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && $db->isConnected()) {
                 <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
 
                 <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" name="username" class="form-control" required
-                           value="<?php echo htmlspecialchars($username); ?>">
+                    <label for="username">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa fa-user"></i></span>
+                        <input type="text" name="username" id="username" class="form-control" placeholder="Enter username" required
+                               value="<?php echo htmlspecialchars($username); ?>">
+                    </div>
                 </div>
+
                 <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" name="password" class="form-control" required>
+                    <label for="password">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa fa-lock"></i></span>
+                        <input type="password" name="password" id="password" class="form-control" placeholder="Enter password" required>
+                        <span class="input-group-text" onclick="togglePassword()" style="cursor: pointer;">
+                            <i class="fa fa-eye" id="toggleIcon"></i>
+                        </span>
+                    </div>
                 </div>
+
                 <div class="form-group form-check">
                     <input type="checkbox" class="form-check-input" id="remember" name="remember">
                     <label class="form-check-label" for="remember">Remember me</label>
                 </div>
+
                 <div class="form-group">
-                    <button type="submit" class="btn btn-primary btn-block">Login</button>
+                    <button type="submit" class="btn btn-primary">
+                        LOGIN
+                    </button>
                 </div>
             </form>
 
-            <h4>Default Accounts</h4>
-            <table class="credentials-table">
-                <thead>
-                    <tr>
-                        <th>User Type</th>
-                        <th>Username</th>
-                        <th>Password</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Admin</td>
-                        <td>admin</td>
-                        <td>admin123</td>
-                    </tr>
-                    <tr>
-                        <td>Town Admin</td>
-                        <td>town_admin</td>
-                        <td>town123</td>
-                    </tr>
-                    <tr>
-                        <td>Kebele Admin</td>
-                        <td>kebele_admin</td>
-                        <td>kebele123</td>
-                    </tr>
-                    <tr>
-                        <td>Resident</td>
-                        <td>resident</td>
-                        <td>resident123</td>
-                    </tr>
-                </tbody>
-            </table>
+            <script>
+                function togglePassword() {
+                    var passwordField = document.getElementById("password");
+                    var toggleIcon = document.getElementById("toggleIcon");
 
-            <div class="text-center">
-                <a href="index.php">Back to Home</a>
+                    if (passwordField.type === "password") {
+                        passwordField.type = "text";
+                        toggleIcon.className = "fa fa-eye-slash";
+                    } else {
+                        passwordField.type = "password";
+                        toggleIcon.className = "fa fa-eye";
+                    }
+                }
+            </script>
+
+            <!-- Spacer to push footer to bottom -->
+            <div style="flex-grow: 1; min-height: 30px;"></div>
+
+            <!-- Footer section with back to home and copyright -->
+            <div class="login-footer">
+                <div class="login-divider">
+                    <span></span>
+                    <span class="login-divider-text">or</span>
+                    <span></span>
+                </div>
+
+                <div class="form-group mb-4">
+                    <a href="index.php" class="btn btn-outline-secondary">
+                        Back to Home
+                    </a>
+                </div>
+
+                <div class="text-center">
+                    <p class="text-muted mb-0">
+                        <small>&copy; <?php echo date('Y'); ?> CVRS. All rights reserved.</small>
+                    </p>
+                </div>
             </div>
         </div>
     </div>

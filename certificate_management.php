@@ -1,7 +1,7 @@
 <?php
 /**
  * Certificate Management
- * 
+ *
  * This file provides an interface for managing certificates.
  */
 
@@ -40,21 +40,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Revoke certificate
         if (isset($_POST['action']) && $_POST['action'] === 'revoke' && isset($_POST['certificate_id'])) {
             $certificate_id = (int)$_POST['certificate_id'];
-            
+
             try {
                 // Update certificate status
                 $db->update('certificates', [
                     'status' => 'Revoked',
                     'updated_at' => date('Y-m-d H:i:s')
                 ], 'certificate_id = ?', [$certificate_id]);
-                
+
                 // Log the activity
-                $security->logUserActivity(
-                    $session->getUserId(),
-                    'certificate_revoked',
-                    "Revoked certificate #$certificate_id"
-                );
-                
+                log_activity("Revoked certificate #$certificate_id", 'certificate_revoked', $certificate_id);
+
                 $success = 'Certificate revoked successfully';
             } catch (Exception $e) {
                 $errors[] = 'Error: ' . $e->getMessage();
@@ -146,46 +142,39 @@ include_template('global_header', [
 ]);
 ?>
 
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                <h1 class="h2"><?php echo $page_title; ?></h1>
-                <div class="btn-toolbar mb-2 mb-md-0">
-                    <div class="btn-group mr-2">
-                        <a href="certificate.php" class="btn btn-sm btn-outline-primary">
-                            <i class="fa fa-plus"></i> New Certificate
-                        </a>
-                    </div>
-                </div>
-            </div>
-            
-            <?php if (!empty($errors)): ?>
-                <div class="alert alert-danger">
-                    <h4 class="alert-heading">Error</h4>
-                    <ul class="mb-0">
-                        <?php foreach ($errors as $error): ?>
-                            <li><?php echo htmlspecialchars($error); ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            <?php endif; ?>
-            
-            <?php if (!empty($success)): ?>
-                <div class="alert alert-success">
-                    <h4 class="alert-heading">Success</h4>
-                    <p><?php echo htmlspecialchars($success); ?></p>
-                </div>
-            <?php endif; ?>
-            
-            <div class="card mb-4">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="card-title mb-0">Certificate Filters</h5>
-                </div>
-                <div class="card-body">
-                    <form method="get" action="<?php echo htmlspecialchars($_SERVER['PHP_SELF']); ?>" class="row g-3">
-                        <div class="col-md-3">
-                            <label for="type" class="form-label">Certificate Type</label>
+<div class="container">
+    <?php if (!empty($errors)): ?>
+        <div class="alert alert-danger">
+            <h4 class="alert-heading">Error</h4>
+            <ul class="mb-0">
+                <?php foreach ($errors as $error): ?>
+                    <li><?php echo htmlspecialchars($error); ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($success)): ?>
+        <div class="alert alert-success">
+            <h4 class="alert-heading">Success</h4>
+            <p><?php echo htmlspecialchars($success); ?></p>
+        </div>
+    <?php endif; ?>
+
+    <div class="form-container">
+        <div class="form-header">
+            <h2 class="form-title">Certificate Management</h2>
+            <p class="form-description">Manage and track all certificates in the system.</p>
+        </div>
+
+        <div class="form-section">
+            <h3 class="form-section-title">Certificate Filters</h3>
+            <form method="get" action="<?php echo htmlspecialchars($_SERVER['PHP_SELF']); ?>" class="row g-3">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label for="type">Certificate Type</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa fa-certificate"></i></span>
                             <select class="form-control" id="type" name="type">
                                 <option value="">All Types</option>
                                 <option value="Birth" <?php echo $filter_type === 'Birth' ? 'selected' : ''; ?>>Birth</option>
@@ -194,9 +183,14 @@ include_template('global_header', [
                                 <option value="Divorce" <?php echo $filter_type === 'Divorce' ? 'selected' : ''; ?>>Divorce</option>
                             </select>
                         </div>
-                        
-                        <div class="col-md-3">
-                            <label for="status" class="form-label">Status</label>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label for="status">Status</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa fa-check-circle"></i></span>
                             <select class="form-control" id="status" name="status">
                                 <option value="">All Statuses</option>
                                 <option value="Issued" <?php echo $filter_status === 'Issued' ? 'selected' : ''; ?>>Issued</option>
@@ -204,137 +198,146 @@ include_template('global_header', [
                                 <option value="Expired" <?php echo $filter_status === 'Expired' ? 'selected' : ''; ?>>Expired</option>
                             </select>
                         </div>
-                        
-                        <div class="col-md-4">
-                            <label for="search" class="form-label">Search</label>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="search">Search</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa fa-search"></i></span>
                             <input type="text" class="form-control" id="search" name="search" value="<?php echo htmlspecialchars($search); ?>" placeholder="Certificate number or person name">
                         </div>
-                        
-                        <div class="col-md-2 d-flex align-items-end">
-                            <button type="submit" class="btn btn-primary w-100">
-                                <i class="fa fa-search"></i> Filter
-                            </button>
-                        </div>
-                    </form>
+                    </div>
                 </div>
+
+                <div class="col-md-2">
+                    <div class="form-group" style="margin-top: 32px;">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fa fa-search"></i> Filter
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="form-section">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="form-section-title mb-0">Certificates</h3>
+                <a href="certificate.php" class="btn btn-primary">
+                    <i class="fa fa-plus"></i> New Certificate
+                </a>
             </div>
-            
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="card-title mb-0">Certificates</h5>
+
+            <?php if (empty($certificates)): ?>
+                <div class="alert alert-info">
+                    <p class="mb-0">No certificates found matching your criteria.</p>
                 </div>
-                <div class="card-body">
-                    <?php if (empty($certificates)): ?>
-                        <div class="alert alert-info">
-                            <p class="mb-0">No certificates found matching your criteria.</p>
-                        </div>
-                    <?php else: ?>
-                        <div class="table-responsive">
-                            <table class="table table-striped table-hover">
-                                <thead>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Certificate Number</th>
-                                        <th>Type</th>
-                                        <th>Issued To</th>
-                                        <th>Issue Date</th>
-                                        <th>Expiry Date</th>
-                                        <th>Status</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($certificates as $cert): ?>
-                                        <tr>
-                                            <td><?php echo htmlspecialchars($cert['certificate_id']); ?></td>
-                                            <td><?php echo htmlspecialchars($cert['certificate_number']); ?></td>
-                                            <td>
-                                                <?php 
-                                                $type_class = '';
-                                                switch ($cert['certificate_type']) {
-                                                    case 'Birth': $type_class = 'primary'; break;
-                                                    case 'Death': $type_class = 'secondary'; break;
-                                                    case 'Marriage': $type_class = 'success'; break;
-                                                    case 'Divorce': $type_class = 'danger'; break;
-                                                }
-                                                ?>
-                                                <span class="badge bg-<?php echo $type_class; ?>"><?php echo htmlspecialchars($cert['certificate_type']); ?></span>
-                                            </td>
-                                            <td><?php echo htmlspecialchars($cert['first_name'] . ' ' . $cert['middle_name'] . ' ' . $cert['last_name']); ?></td>
-                                            <td><?php echo htmlspecialchars(date('Y-m-d', strtotime($cert['issue_date']))); ?></td>
-                                            <td><?php echo htmlspecialchars(date('Y-m-d', strtotime($cert['expiry_date']))); ?></td>
-                                            <td>
-                                                <?php 
-                                                $status_class = '';
-                                                switch ($cert['status']) {
-                                                    case 'Issued': $status_class = 'success'; break;
-                                                    case 'Revoked': $status_class = 'danger'; break;
-                                                    case 'Expired': $status_class = 'warning'; break;
-                                                }
-                                                ?>
-                                                <span class="badge bg-<?php echo $status_class; ?>"><?php echo htmlspecialchars($cert['status']); ?></span>
-                                            </td>
-                                            <td>
-                                                <div class="btn-group">
-                                                    <a href="certificate.php?certificate_id=<?php echo $cert['certificate_id']; ?>" class="btn btn-sm btn-info" target="_blank">
-                                                        <i class="fa fa-eye"></i> View
-                                                    </a>
-                                                    
-                                                    <?php if ($cert['status'] === 'Issued'): ?>
-                                                        <form method="post" action="<?php echo htmlspecialchars($_SERVER['PHP_SELF']); ?>" class="d-inline" onsubmit="return confirm('Are you sure you want to revoke this certificate?');">
-                                                            <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                                                            <input type="hidden" name="certificate_id" value="<?php echo $cert['certificate_id']; ?>">
-                                                            <input type="hidden" name="action" value="revoke">
-                                                            <button type="submit" class="btn btn-sm btn-danger">
-                                                                <i class="fa fa-ban"></i> Revoke
-                                                            </button>
-                                                        </form>
-                                                    <?php endif; ?>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        <?php if ($total_pages > 1): ?>
-                            <nav aria-label="Page navigation">
-                                <ul class="pagination justify-content-center">
-                                    <?php if ($page > 1): ?>
-                                        <li class="page-item">
-                                            <a class="page-link" href="?page=1&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">First</a>
-                                        </li>
-                                        <li class="page-item">
-                                            <a class="page-link" href="?page=<?php echo $page - 1; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">Previous</a>
-                                        </li>
-                                    <?php endif; ?>
-                                    
-                                    <?php
-                                    $start_page = max(1, $page - 2);
-                                    $end_page = min($total_pages, $page + 2);
-                                    
-                                    for ($i = $start_page; $i <= $end_page; $i++):
-                                    ?>
-                                        <li class="page-item <?php echo $i === $page ? 'active' : ''; ?>">
-                                            <a class="page-link" href="?page=<?php echo $i; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>"><?php echo $i; ?></a>
-                                        </li>
-                                    <?php endfor; ?>
-                                    
-                                    <?php if ($page < $total_pages): ?>
-                                        <li class="page-item">
-                                            <a class="page-link" href="?page=<?php echo $page + 1; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">Next</a>
-                                        </li>
-                                        <li class="page-item">
-                                            <a class="page-link" href="?page=<?php echo $total_pages; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">Last</a>
-                                        </li>
-                                    <?php endif; ?>
-                                </ul>
-                            </nav>
-                        <?php endif; ?>
-                    <?php endif; ?>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Certificate Number</th>
+                                <th>Type</th>
+                                <th>Issued To</th>
+                                <th>Issue Date</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($certificates as $cert): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($cert['certificate_id']); ?></td>
+                                    <td><?php echo htmlspecialchars($cert['certificate_number']); ?></td>
+                                    <td>
+                                        <?php
+                                        $type_class = '';
+                                        switch ($cert['certificate_type']) {
+                                            case 'Birth': $type_class = 'primary'; break;
+                                            case 'Death': $type_class = 'secondary'; break;
+                                            case 'Marriage': $type_class = 'success'; break;
+                                            case 'Divorce': $type_class = 'danger'; break;
+                                        }
+                                        ?>
+                                        <span class="badge bg-<?php echo $type_class; ?>"><?php echo htmlspecialchars($cert['certificate_type']); ?></span>
+                                    </td>
+                                    <td><?php echo htmlspecialchars($cert['first_name'] . ' ' . $cert['middle_name'] . ' ' . $cert['last_name']); ?></td>
+                                    <td><?php echo htmlspecialchars(date('Y-m-d', strtotime($cert['issue_date']))); ?></td>
+                                    <td><?php echo htmlspecialchars(date('Y-m-d', strtotime($cert['expiry_date']))); ?></td>
+                                    <td>
+                                        <?php
+                                        $status_class = '';
+                                        switch ($cert['status']) {
+                                            case 'Issued': $status_class = 'success'; break;
+                                            case 'Revoked': $status_class = 'danger'; break;
+                                            case 'Expired': $status_class = 'warning'; break;
+                                        }
+                                        ?>
+                                        <span class="badge bg-<?php echo $status_class; ?>"><?php echo htmlspecialchars($cert['status']); ?></span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <a href="certificate.php?certificate_id=<?php echo $cert['certificate_id']; ?>" class="btn btn-sm btn-info" target="_blank">
+                                                <i class="fa fa-eye"></i> View
+                                            </a>
+
+                                            <?php if ($cert['status'] === 'Issued'): ?>
+                                                <form method="post" action="<?php echo htmlspecialchars($_SERVER['PHP_SELF']); ?>" class="d-inline" onsubmit="return confirm('Are you sure you want to revoke this certificate?');">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
+                                                    <input type="hidden" name="certificate_id" value="<?php echo $cert['certificate_id']; ?>">
+                                                    <input type="hidden" name="action" value="revoke">
+                                                    <button type="submit" class="btn btn-sm btn-danger">
+                                                        <i class="fa fa-ban"></i> Revoke
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
                 </div>
-            </div>
+
+                <?php if ($total_pages > 1): ?>
+                    <nav aria-label="Page navigation" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            <?php if ($page > 1): ?>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">First</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=<?php echo $page - 1; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">Previous</a>
+                                </li>
+                            <?php endif; ?>
+
+                            <?php
+                            $start_page = max(1, $page - 2);
+                            $end_page = min($total_pages, $page + 2);
+
+                            for ($i = $start_page; $i <= $end_page; $i++):
+                            ?>
+                                <li class="page-item <?php echo $i === $page ? 'active' : ''; ?>">
+                                    <a class="page-link" href="?page=<?php echo $i; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>"><?php echo $i; ?></a>
+                                </li>
+                            <?php endfor; ?>
+
+                            <?php if ($page < $total_pages): ?>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=<?php echo $page + 1; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">Next</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=<?php echo $total_pages; ?>&type=<?php echo urlencode($filter_type); ?>&status=<?php echo urlencode($filter_status); ?>&search=<?php echo urlencode($search); ?>">Last</a>
+                                </li>
+                            <?php endif; ?>
+                        </ul>
+                    </nav>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
     </div>
 </div>

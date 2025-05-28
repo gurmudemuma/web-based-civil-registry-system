@@ -59,7 +59,7 @@ $total_pages = ceil($total_records / $records_per_page);
 </head>
 <body>
 <div id="wrapper">
-    <?php include 'citynavbar.php'; ?>
+    <?php include 'townnavbar.php'; ?>
     
     <div id="page-wrapper">
         <div class="container-fluid">
@@ -118,6 +118,7 @@ $total_pages = ceil($total_records / $records_per_page);
                                                         View
                                                     </button>
                                                     <form method="post" style="display: inline;">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                                                         <input type="hidden" name="message_id" value="<?php echo $row['message_id']; ?>">
                                                         <select name="new_status" class="form-control input-sm" style="width: 100px; display: inline-block;">
                                                             <option value="new" <?php echo $row['status'] == 'new' ? 'selected' : ''; ?>>New</option>

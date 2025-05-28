@@ -37,9 +37,9 @@ $kebele_id = $_SESSION['kebele_id'] ?? null;
 $kebele_name = 'Unknown Kebele';
 $town_name = 'Unknown Town';
 if ($kebele_id) {
-    $sql = "SELECT k.kebele_name, t.town_name, t.town_id 
-            FROM kebeles k 
-            JOIN towns t ON k.town_id = t.town_id 
+    $sql = "SELECT k.kebele_name, t.town_name, t.town_id
+            FROM kebeles k
+            JOIN towns t ON k.town_id = t.town_id
             WHERE k.kebele_id = ?";
     $kebele = $db->getRecord($sql, [$kebele_id]);
     if ($kebele) {
@@ -120,19 +120,19 @@ if ($result) {
 }
 
 // Get total certificates
-$sql = "SELECT COUNT(*) FROM certificates c 
+$sql = "SELECT COUNT(*) FROM certificates c
         JOIN birth_records b ON (c.certificate_type = 'Birth' AND c.record_id = b.birth_id)
         WHERE b.kebele_id = ?
         UNION ALL
-        SELECT COUNT(*) FROM certificates c 
+        SELECT COUNT(*) FROM certificates c
         JOIN death_records d ON (c.certificate_type = 'Death' AND c.record_id = d.death_id)
         WHERE d.kebele_id = ?
         UNION ALL
-        SELECT COUNT(*) FROM certificates c 
+        SELECT COUNT(*) FROM certificates c
         JOIN marriage_records m ON (c.certificate_type = 'Marriage' AND c.record_id = m.marriage_id)
         WHERE m.kebele_id = ?
         UNION ALL
-        SELECT COUNT(*) FROM certificates c 
+        SELECT COUNT(*) FROM certificates c
         JOIN divorce_records d ON (c.certificate_type = 'Divorce' AND c.record_id = d.divorce_id)
         WHERE d.kebele_id = ?";
 $result = $db->getRecords($sql, [$kebele_id, $kebele_id, $kebele_id, $kebele_id]);
@@ -150,7 +150,7 @@ if ($result) {
 }
 
 // Get recent registrations
-$sql = "SELECT 'Birth' as type, b.registration_number, b.registration_date, b.status, 
+$sql = "SELECT 'Birth' as type, b.registration_number, b.registration_date, b.status,
         CONCAT(p.first_name, ' ', p.last_name) as person_name
         FROM birth_records b
         JOIN persons p ON b.child_id = p.person_id
@@ -234,7 +234,7 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-3">
         <div class="card text-white bg-success mb-3">
             <div class="card-body">
@@ -251,7 +251,7 @@ include_template('global_header', [
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-3">
         <div class="card text-white bg-info mb-3">
             <div class="card-body">
@@ -263,12 +263,12 @@ include_template('global_header', [
                     <i class="fa fa-certificate fa-3x"></i>
                 </div>
                 <div class="mt-3">
-                    <a href="certificates.php" class="text-white">View Details <i class="fa fa-arrow-circle-right"></i></a>
+                    <a href="certificate_management.php" class="text-white">View Details <i class="fa fa-arrow-circle-right"></i></a>
                 </div>
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-3">
         <div class="card text-white bg-warning mb-3">
             <div class="card-body">
@@ -405,6 +405,103 @@ include_template('global_header', [
     </div>
     <div class="card-footer bg-white">
         <a href="all_registrations.php" class="btn btn-primary">View All Registrations</a>
+    </div>
+</div>
+
+<!-- Reports Section -->
+<div class="card mt-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="card-title mb-0">Reports & Analytics</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-bar-chart fa-3x text-primary mb-3"></i>
+                        <h5>Summary Reports</h5>
+                        <p class="small">View summary statistics for all registrations</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=summary" class="btn btn-sm btn-primary w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-child fa-3x text-success mb-3"></i>
+                        <h5>Birth Reports</h5>
+                        <p class="small">View detailed birth registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=birth" class="btn btn-sm btn-success w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-plus-square fa-3x text-danger mb-3"></i>
+                        <h5>Death Reports</h5>
+                        <p class="small">View detailed death registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=death" class="btn btn-sm btn-danger w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-heart fa-3x text-success mb-3"></i>
+                        <h5>Marriage Reports</h5>
+                        <p class="small">View detailed marriage registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=marriage" class="btn btn-sm btn-success w-100">View</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-chain-broken fa-3x text-warning mb-3"></i>
+                        <h5>Divorce Reports</h5>
+                        <p class="small">View detailed divorce registration reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=divorce" class="btn btn-sm btn-warning w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-certificate fa-3x text-info mb-3"></i>
+                        <h5>Certificate Reports</h5>
+                        <p class="small">View certificate issuance reports</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php?type=certificates" class="btn btn-sm btn-info w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fa fa-file-pdf-o fa-3x text-danger mb-3"></i>
+                        <h5>Export Reports</h5>
+                        <p class="small">Generate and export reports in various formats</p>
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="reports.php" class="btn btn-sm btn-danger w-100">Export</a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

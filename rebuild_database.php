@@ -566,6 +566,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['rebuild_db'])) {
                     </div>
                     
                     <form method="post">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                         <button type="submit" name="rebuild_db" class="btn btn-danger">Rebuild Database</button>
                     </form>
                 <?php endif; ?>

@@ -30,6 +30,15 @@ require_once __DIR__ . '/enhanced_security.php';
 // Include utilities (after other modules to avoid function redefinition)
 require_once __DIR__ . '/utilities.php';
 
+// Include logging functions
+require_once __DIR__ . '/logging.php';
+
+// Include certificate generator
+require_once __DIR__ . '/certificate_generator.php';
+
+// Include validation class
+require_once __DIR__ . '/validation.php';
+
 // Define system constants
 define('SYSTEM_VERSION', '1.0.0');
 define('SYSTEM_NAME', 'CVRS');

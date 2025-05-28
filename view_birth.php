@@ -24,8 +24,8 @@ try {
     }
     
     // Log the view activity
-    log_user_activity($_SESSION['user_id'], 'view_birth', "Viewed birth record: $child_id");
-    
+    log_activity("Viewed birth record: $child_id", 'view_birth', $child_id);
+
 } catch (Exception $e) {
     $error_message = $e->getMessage();
 }
@@ -65,7 +65,7 @@ try {
 </head>
 <body>
     <div id="wrapper">
-        <?php include 'citynavbar.php'; ?>
+        <?php include 'townnavbar.php'; ?>
         
         <div id="page-wrapper">
             <div class="container-fluid">

@@ -30,7 +30,8 @@ include 'usernavbar.php';
 </div>
 <!-- Page Heading -->
 <div class="row">
-<form  method="post" enctype="multipart/form-data">  
+<form  method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">  
     <?php 
     if (isset($_POST['submit'])) {
         

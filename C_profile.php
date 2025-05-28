@@ -9,7 +9,7 @@ include 'userhead.php';
 
 <body>
     <div id="wrapper">
-        <?php include 'citynavbar.php'; ?>
+        <?php include 'townnavbar.php'; ?>
         <div id="page-wrapper">
             <div class="container-fluid">
                 <div class="row">

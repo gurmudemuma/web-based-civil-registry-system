@@ -113,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     // Log the activity
                     if ($is_admin) {
-                        $security->logUserActivity($session->getUserId(), 'database_rebuild', 'Database rebuild completed successfully');
+                        log_activity('Database rebuild completed successfully', 'database_rebuild', 0);
                     }
                 }
 

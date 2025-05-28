@@ -13,7 +13,7 @@ $user_id = $session->getUserId();
 
 // Log the logout action if user is logged in
 if ($user_id) {
-    $security->logUserActivity($user_id, 'logout', 'User logged out');
+    log_activity('User logged out', 'logout', 0); // user_id is captured by log_activity
     log_security_event("User logged out: ID $user_id", 'info');
     
     // Delete all remember tokens for this user

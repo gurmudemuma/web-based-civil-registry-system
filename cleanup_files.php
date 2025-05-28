@@ -15,7 +15,7 @@ error_reporting(E_ALL);
 $files_to_remove = [
     // Empty or Unused Files
     'about.php',
-    'citynavbar.php',
+    'townnavbar.php',
     'city_certificate.php',
     'enhanced_index.php',
     'footer.php',
@@ -38,7 +38,7 @@ $files_to_remove = [
     'editbirth.php',
     'editdeath.php',
     'edit_resident.php',
-    'city_admin.php',
+    'town_admin.php',
     'city_dashboard.php',
     'city_management.php',
     'city_report.php',
@@ -272,6 +272,7 @@ foreach ($files_to_remove as $file) {
             <p>Select the files you want to remove from the system:</p>
 
             <form method="post" action="">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                 <input type="hidden" name="action" value="remove_files">
 
                 <div class="select-all-container">

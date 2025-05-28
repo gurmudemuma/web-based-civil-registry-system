@@ -73,7 +73,7 @@ if ($db->isConnected()) {
                 $log[] = "✅ Admin user exists.";
                 
                 // Check if password is correct
-                if ($security->verifyPassword($test_password, $user['password'])) {
+                if ($security->verifyPassword($test_password, $user['password'], $user['account_id'])) { // Pass account_id
                     $log[] = "✅ Admin password is correct.";
                 } else {
                     $errors[] = "❌ Admin password is incorrect.";

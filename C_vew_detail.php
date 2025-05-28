@@ -3,7 +3,7 @@ session_start();
 ?>
 
 <?php
-include 'citynavbar.php';
+include 'townnavbar.php';
 include 'userhead.php';
 include 'session.php';
 ?>

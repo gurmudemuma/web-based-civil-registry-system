@@ -206,4 +206,94 @@ function generate_unique_filename($original_filename) {
     $ext = pathinfo($original_filename, PATHINFO_EXTENSION);
     return uniqid() . '_' . time() . '.' . $ext;
 }
+
+/**
+ * Get user-friendly error message
+ *
+ * Maps technical error codes to user-friendly messages
+ * and logs the technical details for administrators
+ *
+ * @param string $error_code Error code
+ * @param string $technical_message Technical error message for logging
+ * @param bool $log_error Whether to log the error
+ * @return string User-friendly error message
+ */
+function get_user_friendly_error($error_code, $technical_message = '', $log_error = true) {
+    $error_messages = [
+        // Database errors
+        'DB_CONNECTION' => 'We\'re having trouble connecting to our database. Please try again in a few minutes.',
+        'DB_QUERY' => 'We encountered an issue while retrieving your information. Please try again.',
+        'DB_INSERT' => 'We couldn\'t save your information. Please check your entries and try again.',
+        'DB_UPDATE' => 'We couldn\'t update your information. Please try again.',
+        'DB_DELETE' => 'We couldn\'t delete the record. Please try again.',
+
+        // Authentication errors
+        'INVALID_CREDENTIALS' => 'The username or password you entered is incorrect. Please try again.',
+        'ACCOUNT_LOCKED' => 'Your account has been temporarily locked due to multiple failed login attempts. Please try again later or contact support.',
+        'SESSION_EXPIRED' => 'Your session has expired. Please log in again to continue.',
+        'UNAUTHORIZED' => 'You don\'t have permission to perform this action.',
+
+        // Input validation errors
+        'INVALID_INPUT' => 'Some information you provided is not valid. Please check the highlighted fields.',
+        'REQUIRED_FIELD' => 'Please fill in all required fields.',
+        'INVALID_DATE' => 'Please enter a valid date in the format YYYY-MM-DD.',
+        'INVALID_EMAIL' => 'Please enter a valid email address.',
+        'INVALID_PHONE' => 'Please enter a valid phone number.',
+        'INVALID_ID' => 'Please enter a valid ID number.',
+
+        // Record errors
+        'RECORD_NOT_FOUND' => 'The requested record could not be found.',
+        'DUPLICATE_RECORD' => 'This record already exists in our system.',
+        'RECORD_IN_USE' => 'This record cannot be deleted because it is being used by other records.',
+
+        // File errors
+        'FILE_UPLOAD' => 'There was a problem uploading your file. Please try again.',
+        'INVALID_FILE_TYPE' => 'The file type you uploaded is not supported. Please use one of the following formats: ',
+        'FILE_TOO_LARGE' => 'The file you uploaded is too large. Maximum file size is ',
+
+        // System errors
+        'SYSTEM_ERROR' => 'Something went wrong on our end. Our team has been notified.',
+        'MAINTENANCE' => 'The system is currently undergoing maintenance. Please try again later.',
+        'TIMEOUT' => 'The operation timed out. Please try again.'
+    ];
+
+    // Log technical error for administrators
+    if ($log_error && !empty($technical_message)) {
+        error_log("Error ($error_code): $technical_message");
+    }
+
+    return $error_messages[$error_code] ?? 'An unexpected error occurred. Please try again or contact support.';
+}
+
+/**
+ * Display errors in a standardized format
+ *
+ * @param array|string $errors Error or array of errors
+ * @param string $type Alert type (danger, warning, info, success)
+ * @return string HTML for displaying errors
+ */
+function display_errors($errors, $type = 'danger') {
+    if (empty($errors)) return '';
+
+    // Convert single error to array
+    if (!is_array($errors)) {
+        $errors = [$errors];
+    }
+
+    $html = '<div class="alert alert-' . $type . '">';
+
+    if (count($errors) == 1) {
+        $html .= htmlspecialchars($errors[0]);
+    } else {
+        $html .= '<ul class="mb-0">';
+        foreach ($errors as $error) {
+            $html .= '<li>' . htmlspecialchars($error) . '</li>';
+        }
+        $html .= '</ul>';
+    }
+
+    $html .= '</div>';
+
+    return $html;
+}
 ?>

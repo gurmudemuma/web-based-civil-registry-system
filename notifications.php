@@ -203,6 +203,7 @@ include_template('global_header', [
             </div>
             <div class="card-body">
                 <form method="post" action="notification_settings.php">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                     <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" id="email_notifications" name="email_notifications" checked>
                         <label class="form-check-label" for="email_notifications">

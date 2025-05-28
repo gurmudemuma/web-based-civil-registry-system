@@ -11,7 +11,7 @@ require_once 'includes/init.php';
 // Check if user is logged in
 if ($session->isLoggedIn()) {
     // Log user activity
-    $security->logUserActivity($session->getUserId(), 'logout', 'User logged out');
+    log_activity('User logged out', 'logout', 0);
     log_security_event("User logged out: " . $session->getUserName(), 'info');
     
     // Destroy session

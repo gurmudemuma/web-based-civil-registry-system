@@ -136,7 +136,7 @@ try {
     $password = 'test_password';
     $hashed = $security->hashPassword($password);
     
-    if (!$security->verifyPassword($password, $hashed)) {
+    if (!$security->verifyPassword($password, $hashed, null)) { // Pass null for userId in test
         $security_test = false;
         $security_error = 'Password hashing and verification failed';
     }

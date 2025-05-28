@@ -1,7 +1,7 @@
 <?php
 /**
  * Marriage Registration Module
- * 
+ *
  * This module handles the registration of marriages in the Civil and Vital Event Registration System.
  */
 
@@ -30,26 +30,26 @@ $kebele_list = [];
 try {
     if ($session->isAdmin() || $session->isTownAdmin()) {
         // Admin and Town Admin can see all kebeles
-        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name 
-                FROM kebeles k 
-                JOIN towns t ON k.town_id = t.town_id 
+        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name
+                FROM kebeles k
+                JOIN towns t ON k.town_id = t.town_id
                 ORDER BY t.town_name, k.kebele_name";
         $kebele_list = $db->getRecords($sql);
     } elseif ($session->isKebeleAdmin()) {
         // Kebele Admin can only see their kebele
-        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name 
-                FROM kebeles k 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name
+                FROM kebeles k
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ?
                 ORDER BY k.kebele_name";
         $kebele_list = $db->getRecords($sql, [$session->getUserId()]);
     } else {
         // Resident can only see their kebele
-        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name 
-                FROM kebeles k 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT k.kebele_id, k.kebele_name, t.town_name
+                FROM kebeles k
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ?
                 ORDER BY k.kebele_name";
         $kebele_list = $db->getRecords($sql, [$session->getUserId()]);
@@ -63,30 +63,30 @@ $persons_list = [];
 try {
     if ($session->isAdmin() || $session->isTownAdmin()) {
         // Admin and Town Admin can see all persons
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
-                FROM persons p 
-                JOIN kebeles k ON p.kebele_id = k.kebele_id 
-                JOIN towns t ON k.town_id = t.town_id 
+        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name
+                FROM persons p
+                JOIN kebeles k ON p.kebele_id = k.kebele_id
+                JOIN towns t ON k.town_id = t.town_id
                 WHERE p.status = 'active'
                 ORDER BY p.fname, p.lname";
         $persons_list = $db->getRecords($sql);
     } elseif ($session->isKebeleAdmin()) {
         // Kebele Admin can only see persons in their kebele
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
-                FROM persons p 
-                JOIN kebeles k ON p.kebele_id = k.kebele_id 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name
+                FROM persons p
+                JOIN kebeles k ON p.kebele_id = k.kebele_id
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ? AND p.status = 'active'
                 ORDER BY p.fname, p.lname";
         $persons_list = $db->getRecords($sql, [$session->getUserId()]);
     } else {
         // Resident can only see persons in their kebele
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
-                FROM persons p 
-                JOIN kebeles k ON p.kebele_id = k.kebele_id 
-                JOIN towns t ON k.town_id = t.town_id 
-                JOIN account a ON k.kebele_id = a.kebele_id 
+        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name
+                FROM persons p
+                JOIN kebeles k ON p.kebele_id = k.kebele_id
+                JOIN towns t ON k.town_id = t.town_id
+                JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ? AND p.status = 'active'
                 ORDER BY p.fname, p.lname";
         $persons_list = $db->getRecords($sql, [$session->getUserId()]);
@@ -114,89 +114,104 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'kebele_id' => intval($_POST['kebele_id'] ?? 0),
             'notes' => trim($_POST['notes'] ?? '')
         ];
-        
+
         // Validate form data
         if ($form_data['husband_id'] <= 0) {
             $validation_errors['husband_id'] = 'Husband is required.';
         }
-        
+
         if ($form_data['wife_id'] <= 0) {
             $validation_errors['wife_id'] = 'Wife is required.';
         }
-        
+
         if ($form_data['husband_id'] == $form_data['wife_id']) {
             $validation_errors['husband_id'] = 'Husband and wife cannot be the same person.';
             $validation_errors['wife_id'] = 'Husband and wife cannot be the same person.';
         }
-        
+
         if (empty($form_data['marriage_date'])) {
             $validation_errors['marriage_date'] = 'Marriage date is required.';
         } elseif (strtotime($form_data['marriage_date']) > time()) {
             $validation_errors['marriage_date'] = 'Marriage date cannot be in the future.';
         }
-        
+
         if (empty($form_data['marriage_place'])) {
             $validation_errors['marriage_place'] = 'Marriage place is required.';
+        } else if (!preg_match('/^[A-Za-z0-9\s\-\.,\/]+$/', $form_data['marriage_place'])) {
+            $validation_errors['marriage_place'] = 'Marriage place should contain only letters, numbers, spaces, and common punctuation.';
         }
-        
+
         if (empty($form_data['witness1_name'])) {
             $validation_errors['witness1_name'] = 'First witness name is required.';
+        } else if (!preg_match('/^[A-Za-z\s\-\.]+$/', $form_data['witness1_name'])) {
+            $validation_errors['witness1_name'] = 'First witness name should contain only letters, spaces, hyphens, and periods.';
         }
-        
+
         if (empty($form_data['witness1_address'])) {
             $validation_errors['witness1_address'] = 'First witness address is required.';
+        } else if (!preg_match('/^[A-Za-z0-9\s\-\.,\/\#]+$/', $form_data['witness1_address'])) {
+            $validation_errors['witness1_address'] = 'First witness address should contain only letters, numbers, spaces, and common punctuation.';
         }
-        
+
         if (empty($form_data['witness2_name'])) {
             $validation_errors['witness2_name'] = 'Second witness name is required.';
+        } else if (!preg_match('/^[A-Za-z\s\-\.]+$/', $form_data['witness2_name'])) {
+            $validation_errors['witness2_name'] = 'Second witness name should contain only letters, spaces, hyphens, and periods.';
         }
-        
+
         if (empty($form_data['witness2_address'])) {
             $validation_errors['witness2_address'] = 'Second witness address is required.';
+        } else if (!preg_match('/^[A-Za-z0-9\s\-\.,\/\#]+$/', $form_data['witness2_address'])) {
+            $validation_errors['witness2_address'] = 'Second witness address should contain only letters, numbers, spaces, and common punctuation.';
         }
-        
+
+        // Validate notes if provided
+        if (!empty($form_data['notes']) && !preg_match('/^[A-Za-z0-9\s\-\.,\/\(\)\'\"\:\;]+$/', $form_data['notes'])) {
+            $validation_errors['notes'] = 'Notes should contain only letters, numbers, spaces, and common punctuation.';
+        }
+
         if ($form_data['kebele_id'] <= 0) {
             $validation_errors['kebele_id'] = 'Kebele is required.';
         }
-        
+
         // If no validation errors, save the data
         if (empty($validation_errors)) {
             try {
                 // Begin transaction
                 $db->beginTransaction();
-                
+
                 // Check if husband exists
                 $sql = "SELECT * FROM persons WHERE person_id = ?";
                 $husband = $db->getRecord($sql, [$form_data['husband_id']]);
-                
+
                 if (!$husband) {
                     throw new Exception('Husband not found.');
                 }
-                
+
                 // Check if wife exists
                 $sql = "SELECT * FROM persons WHERE person_id = ?";
                 $wife = $db->getRecord($sql, [$form_data['wife_id']]);
-                
+
                 if (!$wife) {
                     throw new Exception('Wife not found.');
                 }
-                
+
                 // Check if husband is already married
                 $sql = "SELECT * FROM marriage_records WHERE (husband_id = ? OR wife_id = ?) AND status != 'divorced'";
                 $existing_marriage = $db->getRecord($sql, [$form_data['husband_id'], $form_data['husband_id']]);
-                
+
                 if ($existing_marriage) {
                     throw new Exception('Husband is already married.');
                 }
-                
+
                 // Check if wife is already married
                 $sql = "SELECT * FROM marriage_records WHERE (husband_id = ? OR wife_id = ?) AND status != 'divorced'";
                 $existing_marriage = $db->getRecord($sql, [$form_data['wife_id'], $form_data['wife_id']]);
-                
+
                 if ($existing_marriage) {
                     throw new Exception('Wife is already married.');
                 }
-                
+
                 // Create marriage record
                 $marriage_data = [
                     'husband_id' => $form_data['husband_id'],
@@ -213,55 +228,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'registered_by' => $session->getUserId(),
                     'registered_at' => date('Y-m-d H:i:s')
                 ];
-                
+
                 $marriage_id = $db->insert('marriage_records', $marriage_data);
-                
+
                 if (!$marriage_id) {
                     throw new Exception('Failed to create marriage record.');
                 }
-                
+
                 // Update husband's marital status
                 $update_data = [
                     'marital_status' => 'married',
                     'updated_at' => date('Y-m-d H:i:s'),
                     'updated_by' => $session->getUserId()
                 ];
-                
+
                 $result = $db->update('persons', $update_data, 'person_id = ?', [$form_data['husband_id']]);
-                
+
                 if (!$result) {
                     throw new Exception('Failed to update husband\'s marital status.');
                 }
-                
+
                 // Update wife's marital status
                 $update_data = [
                     'marital_status' => 'married',
                     'updated_at' => date('Y-m-d H:i:s'),
                     'updated_by' => $session->getUserId()
                 ];
-                
+
                 $result = $db->update('persons', $update_data, 'person_id = ?', [$form_data['wife_id']]);
-                
+
                 if (!$result) {
                     throw new Exception('Failed to update wife\'s marital status.');
                 }
-                
+
                 // Log the activity
-                $security->logUserActivity($session->getUserId(), 'marriage_registration', 'Marriage registration created for ' . $husband['fname'] . ' ' . $husband['lname'] . ' and ' . $wife['fname'] . ' ' . $wife['lname']);
-                
+                log_activity('Marriage registration created for ' . $husband['fname'] . ' ' . $husband['lname'] . ' and ' . $wife['fname'] . ' ' . $wife['lname'], 'marriage_registration', $marriage_id);
+
                 // Commit transaction
                 $db->commit();
-                
+
                 // Set success message
                 $page_success = 'Marriage registration submitted successfully.';
-                
+
                 // Clear form data
                 $form_data = [];
-                
+
             } catch (Exception $e) {
                 // Rollback transaction
                 $db->rollback();
-                
+
                 $page_error = 'Error saving marriage registration: ' . $e->getMessage();
             }
         }
@@ -295,11 +310,11 @@ include_template('global_header', [
             <div class="card-body">
                 <form method="post" action="<?php echo htmlspecialchars($_SERVER['PHP_SELF']); ?>">
                     <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <h5 class="mb-3">Couple Information</h5>
-                            
+
                             <div class="form-group">
                                 <label for="husband_id">Husband <span class="text-danger">*</span></label>
                                 <select class="form-control <?php echo isset($validation_errors['husband_id']) ? 'is-invalid' : ''; ?>" id="husband_id" name="husband_id">
@@ -316,7 +331,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['husband_id']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="wife_id">Wife <span class="text-danger">*</span></label>
                                 <select class="form-control <?php echo isset($validation_errors['wife_id']) ? 'is-invalid' : ''; ?>" id="wife_id" name="wife_id">
@@ -333,7 +348,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['wife_id']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="marriage_date">Marriage Date <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control <?php echo isset($validation_errors['marriage_date']) ? 'is-invalid' : ''; ?>" id="marriage_date" name="marriage_date" value="<?php echo htmlspecialchars($form_data['marriage_date'] ?? ''); ?>">
@@ -341,7 +356,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['marriage_date']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="marriage_place">Marriage Place <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['marriage_place']) ? 'is-invalid' : ''; ?>" id="marriage_place" name="marriage_place" value="<?php echo htmlspecialchars($form_data['marriage_place'] ?? ''); ?>">
@@ -350,10 +365,10 @@ include_template('global_header', [
                                 <?php endif; ?>
                             </div>
                         </div>
-                        
+
                         <div class="col-md-6">
                             <h5 class="mb-3">Witness Information</h5>
-                            
+
                             <div class="form-group">
                                 <label for="witness1_name">First Witness Name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['witness1_name']) ? 'is-invalid' : ''; ?>" id="witness1_name" name="witness1_name" value="<?php echo htmlspecialchars($form_data['witness1_name'] ?? ''); ?>">
@@ -361,7 +376,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['witness1_name']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="witness1_address">First Witness Address <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['witness1_address']) ? 'is-invalid' : ''; ?>" id="witness1_address" name="witness1_address" value="<?php echo htmlspecialchars($form_data['witness1_address'] ?? ''); ?>">
@@ -369,7 +384,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['witness1_address']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="witness2_name">Second Witness Name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['witness2_name']) ? 'is-invalid' : ''; ?>" id="witness2_name" name="witness2_name" value="<?php echo htmlspecialchars($form_data['witness2_name'] ?? ''); ?>">
@@ -377,7 +392,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['witness2_name']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="witness2_address">Second Witness Address <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control <?php echo isset($validation_errors['witness2_address']) ? 'is-invalid' : ''; ?>" id="witness2_address" name="witness2_address" value="<?php echo htmlspecialchars($form_data['witness2_address'] ?? ''); ?>">
@@ -385,7 +400,7 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['witness2_address']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="kebele_id">Kebele <span class="text-danger">*</span></label>
                                 <select class="form-control <?php echo isset($validation_errors['kebele_id']) ? 'is-invalid' : ''; ?>" id="kebele_id" name="kebele_id">
@@ -400,14 +415,14 @@ include_template('global_header', [
                                     <div class="invalid-feedback"><?php echo $validation_errors['kebele_id']; ?></div>
                                 <?php endif; ?>
                             </div>
-                            
+
                             <div class="form-group">
                                 <label for="notes">Additional Notes</label>
                                 <textarea class="form-control" id="notes" name="notes" rows="3"><?php echo htmlspecialchars($form_data['notes'] ?? ''); ?></textarea>
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="form-group mt-4">
                         <button type="submit" class="btn btn-primary">
                             <i class="fa fa-save"></i> Submit Registration

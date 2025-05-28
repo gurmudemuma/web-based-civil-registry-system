@@ -10,7 +10,7 @@ include 'userhead.php';
     <div id="wrapper">
  <!-- Navigation -->
        <?php
-       include 'citynavbar.php';
+       include 'townnavbar.php';
        ?>
         <div id="page-wrapper">
 
@@ -23,7 +23,8 @@ include 'userhead.php';
                             <small>Your Account Profile:</small>
                         </h1>
 
-<form  method="post" enctype="multipart/form-data" name="account_setting">  
+<form  method="post" enctype="multipart/form-data" name="account_setting">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">  
     <?php 
     if (isset($_POST['submit'])) {
 try {

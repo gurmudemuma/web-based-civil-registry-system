@@ -37,9 +37,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $search_results = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
         // Log the search activity
-        log_user_activity($_SESSION['user_id'], 'birth_search', "Searched for: $search_term");
-        
-    } catch (Exception $e) {
+        log_activity("Searched for: $search_term", 'birth_search', 0);
+
+} catch (Exception $e) {
         $error_message = $e->getMessage();
     }
 }
@@ -69,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 </head>
 <body>
     <div id="wrapper">
-        <?php include 'citynavbar.php'; ?>
+        <?php include 'townnavbar.php'; ?>
         
         <div id="page-wrapper">
             <div class="container-fluid">
@@ -86,6 +86,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="row">
                     <div class="col-md-12">
                         <form method="post" class="form-inline">
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                             <div class="form-group">
                                 <input type="text" name="search_term" class="form-control" 
                                        placeholder="Enter Child ID or Name" 

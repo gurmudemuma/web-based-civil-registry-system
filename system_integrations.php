@@ -64,9 +64,9 @@ $default_integrations = [
         ])
     ],
     [
-        'integration_key' => 'payment_gateway',
-        'integration_name' => 'Payment Gateway',
-        'integration_type' => 'payment',
+        'integration_key' => 'transaction_gateway',
+        'integration_name' => 'Transaction Gateway',
+        'integration_type' => 'transaction',
         'integration_status' => 'inactive',
         'integration_config' => json_encode([
             'api_key' => '',
@@ -102,7 +102,7 @@ $default_integrations = [
 foreach ($default_integrations as $integration) {
     $sql = "SELECT COUNT(*) as count FROM system_integrations WHERE integration_key = ?";
     $result = $db->getRecord($sql, [$integration['integration_key']]);
-    
+
     if ($result && $result['count'] == 0) {
         $db->insert('system_integrations', $integration);
     }
@@ -116,78 +116,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Check action
         $action = isset($_POST['action']) ? $_POST['action'] : '';
-        
+
         if ($action === 'update_integration') {
             // Get integration key
             $integration_key = isset($_POST['integration_key']) ? $_POST['integration_key'] : '';
-            
+
             if (empty($integration_key)) {
                 $page_error = 'Invalid integration key.';
             } else {
                 // Get integration data
                 $sql = "SELECT * FROM system_integrations WHERE integration_key = ?";
                 $integration = $db->getRecord($sql, [$integration_key]);
-                
+
                 if (!$integration) {
                     $page_error = 'Integration not found.';
                 } else {
                     // Get form data
                     $integration_status = isset($_POST['integration_status']) ? $_POST['integration_status'] : 'inactive';
                     $integration_config = isset($_POST['integration_config']) ? $_POST['integration_config'] : [];
-                    
+
                     // Update integration
                     $db->update('system_integrations', [
                         'integration_status' => $integration_status,
                         'integration_config' => json_encode($integration_config)
                     ], 'integration_key = ?', [$integration_key]);
-                    
+
                     $page_success = 'Integration updated successfully.';
                 }
             }
         } elseif ($action === 'test_integration') {
             // Get integration key
             $integration_key = isset($_POST['integration_key']) ? $_POST['integration_key'] : '';
-            
+
             if (empty($integration_key)) {
                 $page_error = 'Invalid integration key.';
             } else {
                 // Get integration data
                 $sql = "SELECT * FROM system_integrations WHERE integration_key = ?";
                 $integration = $db->getRecord($sql, [$integration_key]);
-                
+
                 if (!$integration) {
                     $page_error = 'Integration not found.';
                 } else {
                     // Test integration
                     $integration_config = json_decode($integration['integration_config'], true);
-                    
+
                     // Perform test based on integration type
                     switch ($integration['integration_type']) {
                         case 'email':
                             // Test email integration
                             $page_success = 'Email integration test successful. A test email would be sent in a production environment.';
                             break;
-                        
+
                         case 'sms':
                             // Test SMS integration
                             $page_success = 'SMS integration test successful. A test SMS would be sent in a production environment.';
                             break;
-                        
-                        case 'payment':
-                            // Test payment integration
-                            $page_success = 'Payment integration test successful. A test transaction would be processed in a production environment.';
+
+                        case 'transaction':
+                            // Test transaction integration
+                            $page_success = 'Transaction integration test successful. A test transaction would be processed in a production environment.';
                             break;
-                        
+
                         case 'verification':
                             // Test verification integration
                             $page_success = 'Verification integration test successful. A test verification would be performed in a production environment.';
                             break;
-                        
+
                         case 'maps':
                             // Test maps integration
                             $page_success = 'Maps integration test successful. A test geocoding request would be performed in a production environment.';
                             break;
-                        
+
                         default:
                             $page_error = 'Unknown integration type.';
                             break;
@@ -231,7 +231,7 @@ include_template('global_header', [
                 <div class="alert alert-info">
                     <p><strong>Note:</strong> These integrations allow the system to connect with external services. Configure and activate them as needed.</p>
                 </div>
-                
+
                 <div class="table-responsive">
                     <table class="table table-striped">
                         <thead>
@@ -258,7 +258,7 @@ include_template('global_header', [
                                         <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#modal-<?php echo $integration['integration_key']; ?>">
                                             Configure
                                         </button>
-                                        
+
                                         <form method="post" class="d-inline">
                                             <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                                             <input type="hidden" name="action" value="test_integration">
@@ -279,7 +279,7 @@ include_template('global_header', [
 <!-- Integration Modals -->
 <?php foreach ($integrations as $integration): ?>
     <?php $config = json_decode($integration['integration_config'], true); ?>
-    
+
     <div class="modal fade" id="modal-<?php echo $integration['integration_key']; ?>" tabindex="-1" role="dialog" aria-labelledby="modal-<?php echo $integration['integration_key']; ?>-label" aria-hidden="true">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -287,14 +287,14 @@ include_template('global_header', [
                     <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
                     <input type="hidden" name="action" value="update_integration">
                     <input type="hidden" name="integration_key" value="<?php echo $integration['integration_key']; ?>">
-                    
+
                     <div class="modal-header">
                         <h5 class="modal-title" id="modal-<?php echo $integration['integration_key']; ?>-label">Configure <?php echo htmlspecialchars($integration['integration_name']); ?></h5>
                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
-                    
+
                     <div class="modal-body">
                         <div class="form-group">
                             <label for="integration_status_<?php echo $integration['integration_key']; ?>">Status</label>
@@ -303,13 +303,13 @@ include_template('global_header', [
                                 <option value="inactive" <?php echo $integration['integration_status'] === 'inactive' ? 'selected' : ''; ?>>Inactive</option>
                             </select>
                         </div>
-                        
+
                         <?php foreach ($config as $key => $value): ?>
                             <div class="form-group">
                                 <label for="integration_config_<?php echo $integration['integration_key']; ?>_<?php echo $key; ?>">
                                     <?php echo htmlspecialchars(ucwords(str_replace('_', ' ', $key))); ?>
                                 </label>
-                                
+
                                 <?php if ($key === 'password' || $key === 'api_secret'): ?>
                                     <input type="password" class="form-control" id="integration_config_<?php echo $integration['integration_key']; ?>_<?php echo $key; ?>" name="integration_config[<?php echo $key; ?>]" value="<?php echo htmlspecialchars($value); ?>">
                                 <?php elseif ($key === 'port'): ?>
@@ -332,7 +332,7 @@ include_template('global_header', [
                             </div>
                         <?php endforeach; ?>
                     </div>
-                    
+
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
                         <button type="submit" class="btn btn-primary">Save Changes</button>

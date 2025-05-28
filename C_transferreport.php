@@ -22,8 +22,8 @@ try {
     $transfers = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
     // Log the activity
-    log_user_activity($_SESSION['user_id'], 'view_transfers', "Viewed transfer report");
-    
+    log_activity("Viewed transfer report", 'view_transfers', 0);
+
 } catch (Exception $e) {
     $error_message = $e->getMessage();
 }
@@ -37,7 +37,7 @@ try {
 </head>
 <body>
     <div id="wrapper">
-        <?php include 'citynavbar.php'; ?>
+        <?php include 'townnavbar.php'; ?>
         
         <div id="page-wrapper">
             <div class="container-fluid">

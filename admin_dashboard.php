@@ -226,9 +226,30 @@ try {
                 </div>
             </div>
             <div class="card-footer">
-                <a href="reports.php" class="btn btn-sm btn-info w-100">
-                    <i class="fa fa-bar-chart"></i> View Reports
-                </a>
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <a href="birth_records.php" class="btn btn-sm btn-info w-100">
+                            <i class="fa fa-child"></i> Births
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="death_records.php" class="btn btn-sm btn-info w-100">
+                            <i class="fa fa-plus-square"></i> Deaths
+                        </a>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-6">
+                        <a href="marriage_records.php" class="btn btn-sm btn-info w-100">
+                            <i class="fa fa-heart"></i> Marriages
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="divorce_records.php" class="btn btn-sm btn-info w-100">
+                            <i class="fa fa-chain-broken"></i> Divorces
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -343,9 +364,171 @@ try {
                 </ul>
             </div>
             <div class="card-footer">
-                <a href="system_test.php" class="btn btn-sm btn-primary w-100">
-                    <i class="fa fa-wrench"></i> System Test
+                <a href="system_health.php" class="btn btn-sm btn-primary w-100">
+                    <i class="fa fa-heartbeat"></i> System Health
                 </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">Our Registration Services</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-child fa-3x text-primary mb-3"></i>
+                                <h5>Birth Registration</h5>
+                                <p class="small">Manage birth registrations and certificates</p>
+                                <div class="btn-group">
+                                    <a href="birth_registration.php" class="btn btn-sm btn-primary">Register</a>
+                                    <a href="birth_records.php" class="btn btn-sm btn-outline-primary">Records</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-plus-square fa-3x text-danger mb-3"></i>
+                                <h5>Death Registration</h5>
+                                <p class="small">Manage death registrations and certificates</p>
+                                <div class="btn-group">
+                                    <a href="death_registration.php" class="btn btn-sm btn-danger">Register</a>
+                                    <a href="death_records.php" class="btn btn-sm btn-outline-danger">Records</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-heart fa-3x text-success mb-3"></i>
+                                <h5>Marriage Registration</h5>
+                                <p class="small">Manage marriage registrations and certificates</p>
+                                <div class="btn-group">
+                                    <a href="marriage_registration.php" class="btn btn-sm btn-success">Register</a>
+                                    <a href="marriage_records.php" class="btn btn-sm btn-outline-success">Records</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-chain-broken fa-3x text-warning mb-3"></i>
+                                <h5>Divorce Registration</h5>
+                                <p class="small">Manage divorce registrations and certificates</p>
+                                <div class="btn-group">
+                                    <a href="divorce_registration.php" class="btn btn-sm btn-warning">Register</a>
+                                    <a href="divorce_records.php" class="btn btn-sm btn-outline-warning">Records</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">Reports & Analytics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-bar-chart fa-3x text-primary mb-3"></i>
+                                <h5>Summary Reports</h5>
+                                <p class="small">View summary statistics for all registrations</p>
+                                <a href="reports.php?type=summary" class="btn btn-sm btn-primary">View</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-child fa-3x text-success mb-3"></i>
+                                <h5>Birth Reports</h5>
+                                <p class="small">View detailed birth registration reports</p>
+                                <a href="reports.php?type=birth" class="btn btn-sm btn-success">View</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-plus-square fa-3x text-danger mb-3"></i>
+                                <h5>Death Reports</h5>
+                                <p class="small">View detailed death registration reports</p>
+                                <a href="reports.php?type=death" class="btn btn-sm btn-danger">View</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-heart fa-3x text-success mb-3"></i>
+                                <h5>Marriage Reports</h5>
+                                <p class="small">View detailed marriage registration reports</p>
+                                <a href="reports.php?type=marriage" class="btn btn-sm btn-success">View</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-chain-broken fa-3x text-warning mb-3"></i>
+                                <h5>Divorce Reports</h5>
+                                <p class="small">View detailed divorce registration reports</p>
+                                <a href="reports.php?type=divorce" class="btn btn-sm btn-warning">View</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-certificate fa-3x text-info mb-3"></i>
+                                <h5>Certificate Reports</h5>
+                                <p class="small">View certificate issuance reports</p>
+                                <a href="reports.php?type=certificates" class="btn btn-sm btn-info">View</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-users fa-3x text-primary mb-3"></i>
+                                <h5>User Reports</h5>
+                                <p class="small">View user activity reports</p>
+                                <a href="reports.php?type=users" class="btn btn-sm btn-primary">View</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-file-pdf-o fa-3x text-danger mb-3"></i>
+                                <h5>Export Reports</h5>
+                                <p class="small">Generate and export reports in various formats</p>
+                                <a href="reports.php" class="btn btn-sm btn-danger">Export</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -365,7 +548,7 @@ try {
                                 <i class="fa fa-cogs fa-3x text-primary mb-3"></i>
                                 <h5>System Configuration</h5>
                                 <p class="small">Manage system settings and configurations</p>
-                                <a href="system_config.php" class="btn btn-sm btn-primary">Configure</a>
+                                <a href="system_settings.php" class="btn btn-sm btn-primary">Configure</a>
                             </div>
                         </div>
                     </div>
@@ -438,6 +621,16 @@ try {
                                 <h5>System Test</h5>
                                 <p class="small">Run comprehensive system tests</p>
                                 <a href="system_test.php" class="btn btn-sm btn-success">Test</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-heartbeat fa-3x text-danger mb-3"></i>
+                                <h5>System Health</h5>
+                                <p class="small">Monitor system communication and health</p>
+                                <a href="system_health.php" class="btn btn-sm btn-danger">Check Health</a>
                             </div>
                         </div>
                     </div>

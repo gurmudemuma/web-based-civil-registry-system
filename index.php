@@ -39,18 +39,59 @@ include_template('global_header', [
         <h1 class="display-4">Civil and Vital Event Registration System</h1>
         <p class="lead">A comprehensive system for managing birth, death, marriage, and divorce registrations in Ethiopia.</p>
         <?php if ($session->isLoggedIn()): ?>
-            <p>
-                <?php if ($session->isAdmin() || $session->isTownAdmin()): ?>
-                    <a class="btn btn-primary btn-lg" href="town_dashboard.php" role="button">Go to Dashboard</a>
-                <?php elseif ($session->isKebeleAdmin()): ?>
-                    <a class="btn btn-primary btn-lg" href="kebele_dashboard.php" role="button">Go to Dashboard</a>
-                <?php else: ?>
-                    <a class="btn btn-primary btn-lg" href="resident_dashboard.php" role="button">Go to Dashboard</a>
-                <?php endif; ?>
-            </p>
+            <div class="row">
+                <div class="col-md-6">
+                    <?php if ($session->isAdmin()): ?>
+                        <a class="btn btn-primary btn-lg mb-2 mr-2" href="admin_dashboard.php" role="button">
+                            <i class="fa fa-dashboard"></i> Admin Dashboard
+                        </a>
+                    <?php elseif ($session->isTownAdmin()): ?>
+                        <a class="btn btn-primary btn-lg mb-2 mr-2" href="town_dashboard.php" role="button">
+                            <i class="fa fa-dashboard"></i> Town Dashboard
+                        </a>
+                    <?php elseif ($session->isKebeleAdmin()): ?>
+                        <a class="btn btn-primary btn-lg mb-2 mr-2" href="kebele_dashboard.php" role="button">
+                            <i class="fa fa-dashboard"></i> Kebele Dashboard
+                        </a>
+                    <?php else: ?>
+                        <a class="btn btn-primary btn-lg mb-2 mr-2" href="resident_dashboard.php" role="button">
+                            <i class="fa fa-dashboard"></i> Resident Dashboard
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <h5>Quick Registration Links:</h5>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="birth_registration.php" class="btn btn-outline-primary btn-block">
+                            <i class="fa fa-child"></i> Birth Registration
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="death_registration.php" class="btn btn-outline-danger btn-block">
+                            <i class="fa fa-plus-square"></i> Death Registration
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="marriage_registration.php" class="btn btn-outline-success btn-block">
+                            <i class="fa fa-heart"></i> Marriage Registration
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="divorce_registration.php" class="btn btn-outline-warning btn-block">
+                            <i class="fa fa-chain-broken"></i> Divorce Registration
+                        </a>
+                    </div>
+                </div>
+            <?php endif; ?>
         <?php else: ?>
             <p>
                 <a class="btn btn-success btn-lg" href="#services" role="button">Get Started <i class="fa fa-arrow-down"></i></a>
+                <a class="btn btn-primary btn-lg" href="login_page.php" role="button">Login <i class="fa fa-sign-in"></i></a>
             </p>
         <?php endif; ?>
     </div>
@@ -72,7 +113,15 @@ include_template('global_header', [
                     <p class="card-text">Register newborns and obtain official birth certificates.</p>
                 </div>
                 <div class="card-footer bg-white border-0 text-center">
-                    <a href="birth_registration_form.php" class="btn btn-outline-primary">Register Birth</a>
+                    <?php if ($session->isLoggedIn()): ?>
+                        <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
+                            <a href="birth_registration.php" class="btn btn-outline-primary">Register Birth</a>
+                        <?php else: ?>
+                            <a href="birth_registration_form.php" class="btn btn-outline-primary">Register Birth</a>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <a href="login_page.php?redirect=birth_registration_form.php" class="btn btn-outline-primary">Register Birth</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -85,7 +134,15 @@ include_template('global_header', [
                     <p class="card-text">Register deaths and obtain official death certificates.</p>
                 </div>
                 <div class="card-footer bg-white border-0 text-center">
-                    <a href="death_registration_form.php" class="btn btn-outline-danger">Register Death</a>
+                    <?php if ($session->isLoggedIn()): ?>
+                        <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
+                            <a href="death_registration.php" class="btn btn-outline-danger">Register Death</a>
+                        <?php else: ?>
+                            <a href="death_registration_form.php" class="btn btn-outline-danger">Register Death</a>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <a href="login_page.php?redirect=death_registration_form.php" class="btn btn-outline-danger">Register Death</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -98,7 +155,15 @@ include_template('global_header', [
                     <p class="card-text">Register marriages and obtain official marriage certificates.</p>
                 </div>
                 <div class="card-footer bg-white border-0 text-center">
-                    <a href="marriage_registration_form.php" class="btn btn-outline-success">Register Marriage</a>
+                    <?php if ($session->isLoggedIn()): ?>
+                        <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
+                            <a href="marriage_registration.php" class="btn btn-outline-success">Register Marriage</a>
+                        <?php else: ?>
+                            <a href="marriage_registration_form.php" class="btn btn-outline-success">Register Marriage</a>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <a href="login_page.php?redirect=marriage_registration_form.php" class="btn btn-outline-success">Register Marriage</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -111,7 +176,15 @@ include_template('global_header', [
                     <p class="card-text">Register divorces and obtain official divorce certificates.</p>
                 </div>
                 <div class="card-footer bg-white border-0 text-center">
-                    <a href="divorce_registration_form.php" class="btn btn-outline-warning">Register Divorce</a>
+                    <?php if ($session->isLoggedIn()): ?>
+                        <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
+                            <a href="divorce_registration.php" class="btn btn-outline-warning">Register Divorce</a>
+                        <?php else: ?>
+                            <a href="divorce_registration_form.php" class="btn btn-outline-warning">Register Divorce</a>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <a href="login_page.php?redirect=divorce_registration_form.php" class="btn btn-outline-warning">Register Divorce</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -187,7 +260,7 @@ include_template('global_header', [
                 <i class="fa fa-check-circle fa-2x text-success mr-3 mt-1"></i>
                 <div class="media-body">
                     <h4>Property Rights</h4>
-                    <p>Establishes legal rights to inheritance, property ownership, and other assets.</p>
+                    <p>Establishes legal rights to inheritance, property rights, and other assets.</p>
                 </div>
             </div>
         </div>
@@ -283,6 +356,76 @@ include_template('global_header', [
             </div>
         </div>
     </div>
+
+    <?php
+    // Only show development accounts in development environment
+    $is_development = (defined('ENVIRONMENT') && ENVIRONMENT === 'development') ||
+                     (!defined('ENVIRONMENT') && $_SERVER['SERVER_NAME'] === 'localhost');
+
+    if ($is_development):
+    ?>
+    <!-- Development Accounts Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Development Accounts</h2>
+            <div class="alert alert-warning text-center">
+                <i class="fa fa-exclamation-triangle"></i> These accounts are for development purposes only. Do not use in production.
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Admin</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Username:</strong> admin</p>
+                    <p><strong>Password:</strong> admin123</p>
+                    <p class="text-muted small">System administrator with full access to all features.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Town Admin</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Username:</strong> town_admin</p>
+                    <p><strong>Password:</strong> town123</p>
+                    <p class="text-muted small">Town administrator with access to town-level features.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card mb-3">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Kebele Admin</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Username:</strong> kebele_admin</p>
+                    <p><strong>Password:</strong> kebele123</p>
+                    <p class="text-muted small">Kebele administrator with access to kebele-level features.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card mb-3">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Resident</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Username:</strong> resident</p>
+                    <p><strong>Password:</strong> resident123</p>
+                    <p class="text-muted small">Regular resident with access to resident-level features.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <!-- Contact Section -->
     <div class="row mb-5">

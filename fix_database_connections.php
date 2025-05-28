@@ -284,14 +284,16 @@ foreach ($php_files as $file) {
                     <li>Creates backups of all modified files</li>
                 </ol>
 
-                <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
+                <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">">
                     <div class="form-group">
                         <button type="submit" name="scan_files" class="btn btn-primary">Scan for Files with mysql_* Functions</button>
                     </div>
                 </form>
 
                 <?php if (!empty($files_with_mysql)): ?>
-                    <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
+                    <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>
+    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">">
                         <h5>Files with mysql_* Functions:</h5>
                         <div class="file-list">
                             <?php foreach ($files_with_mysql as $file): ?>
