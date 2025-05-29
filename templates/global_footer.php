@@ -55,6 +55,15 @@
 
     <!-- Form Helper JavaScript -->
     <script src="js/form-helpers.js"></script>
+    
+    <!-- Notification System JavaScript -->
+    <script src="js/notifications.js"></script>
+    
+    <!-- WebSocket Client JavaScript -->
+    <script src="js/websocket-client.js"></script>
+    
+    <!-- Responsive Enhancements JavaScript -->
+    <script src="js/responsive-enhancements.js"></script>
 
     <?php if (isset($additional_js)): ?>
         <?php foreach ($additional_js as $js): ?>

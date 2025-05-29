@@ -1,0 +1,478 @@
+/**
+ * Responsive Enhancements
+ * 
+ * This file contains CSS enhancements for better mobile responsiveness.
+ */
+
+/* Global Responsive Adjustments */
+@media (max-width: 992px) {
+    /* Adjust container padding for smaller screens */
+    .container-fluid {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    
+    /* Adjust navbar brand for smaller screens */
+    .navbar-brand {
+        font-size: 1.4rem;
+        padding: 3px 10px;
+    }
+    
+    /* Adjust system name for smaller screens */
+    .navbar-brand span {
+        font-size: 1.2rem;
+        padding: 5px 10px;
+    }
+    
+    /* Adjust navbar toggler position */
+    .navbar-toggler {
+        margin-right: 0;
+    }
+    
+    /* Adjust dropdown menus for mobile */
+    .dropdown-menu {
+        position: static;
+        float: none;
+        width: auto;
+        margin-top: 0;
+        background-color: transparent;
+        border: 0;
+        box-shadow: none;
+        padding-left: 15px;
+    }
+    
+    /* Adjust dropdown items for mobile */
+    .dropdown-item {
+        color: rgba(255,255,255,0.8);
+        padding: 0.5rem 1rem;
+    }
+    
+    .dropdown-item:hover, .dropdown-item:focus {
+        color: #fff;
+        background-color: rgba(255,255,255,0.1);
+    }
+    
+    /* Adjust main content padding */
+    .main-content {
+        padding: 15px 0;
+    }
+    
+    /* Adjust card padding */
+    .card-body {
+        padding: 1rem;
+    }
+    
+    /* Adjust form groups */
+    .form-group {
+        margin-bottom: 0.75rem;
+    }
+    
+    /* Adjust buttons */
+    .btn {
+        padding: 0.375rem 0.75rem;
+    }
+    
+    /* Adjust tables */
+    .table td, .table th {
+        padding: 0.5rem;
+    }
+    
+    /* Adjust footer */
+    .footer {
+        padding: 15px 0;
+        text-align: center;
+    }
+    
+    .footer .text-right {
+        text-align: center !important;
+        margin-top: 10px;
+    }
+}
+
+/* Small Devices (phones) */
+@media (max-width: 576px) {
+    /* Further adjust container padding */
+    .container-fluid {
+        padding-left: 5px;
+        padding-right: 5px;
+    }
+    
+    /* Hide system name on very small screens */
+    .navbar-brand span {
+        display: none !important;
+    }
+    
+    /* Adjust card padding */
+    .card-body {
+        padding: 0.75rem;
+    }
+    
+    /* Adjust headings */
+    h1, .h1 {
+        font-size: 1.75rem;
+    }
+    
+    h2, .h2 {
+        font-size: 1.5rem;
+    }
+    
+    h3, .h3 {
+        font-size: 1.25rem;
+    }
+    
+    /* Adjust buttons */
+    .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    /* Stack buttons on small screens */
+    .btn-toolbar .btn {
+        margin-bottom: 0.5rem;
+        display: block;
+        width: 100%;
+    }
+    
+    /* Adjust tables for small screens */
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    /* Adjust form labels */
+    label {
+        font-size: 0.875rem;
+    }
+    
+    /* Adjust alerts */
+    .alert {
+        padding: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    /* Adjust notification dropdown */
+    #notification-container {
+        width: 290px;
+    }
+}
+
+/* Registration Form Enhancements */
+@media (max-width: 768px) {
+    /* Make registration forms more mobile-friendly */
+    .registration-form .form-row {
+        margin-right: -5px;
+        margin-left: -5px;
+    }
+    
+    .registration-form .form-row > .col,
+    .registration-form .form-row > [class*="col-"] {
+        padding-right: 5px;
+        padding-left: 5px;
+    }
+    
+    .registration-form .form-group {
+        margin-bottom: 0.5rem;
+    }
+    
+    .registration-form label {
+        margin-bottom: 0.25rem;
+    }
+    
+    /* Adjust fieldsets */
+    .registration-form fieldset {
+        padding: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .registration-form legend {
+        font-size: 1.1rem;
+        padding: 0 0.5rem;
+    }
+}
+
+/* Dashboard Enhancements */
+@media (max-width: 992px) {
+    /* Adjust dashboard cards */
+    .dashboard-card {
+        margin-bottom: 1rem;
+    }
+    
+    /* Adjust dashboard stats */
+    .dashboard-stat {
+        padding: 0.75rem;
+    }
+    
+    .dashboard-stat-number {
+        font-size: 1.5rem;
+    }
+    
+    .dashboard-stat-title {
+        font-size: 0.875rem;
+    }
+    
+    /* Adjust dashboard charts */
+    .dashboard-chart {
+        height: 200px !important;
+    }
+}
+
+/* Certificate Enhancements */
+@media (max-width: 768px) {
+    /* Adjust certificate display */
+    .certificate-container {
+        padding: 10px;
+    }
+    
+    .certificate-header {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .certificate-header img {
+        margin-bottom: 10px;
+    }
+    
+    .certificate-title {
+        font-size: 1.25rem;
+    }
+    
+    .certificate-content {
+        padding: 10px;
+    }
+    
+    .certificate-footer {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .certificate-signature {
+        margin-top: 10px;
+    }
+}
+
+/* Notification Enhancements */
+@media (max-width: 576px) {
+    /* Adjust notification list items */
+    .notification-list-item {
+        padding: 10px;
+    }
+    
+    .notification-title {
+        font-size: 0.9rem;
+    }
+    
+    .notification-message {
+        font-size: 0.8rem;
+    }
+    
+    .notification-time {
+        font-size: 0.7rem;
+    }
+    
+    .notification-actions {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .notification-actions .btn {
+        margin-top: 5px;
+        width: 100%;
+    }
+}
+
+/* Report Enhancements */
+@media (max-width: 768px) {
+    /* Adjust report filters */
+    .report-filters {
+        flex-direction: column;
+    }
+    
+    .report-filters .form-group {
+        width: 100%;
+        margin-right: 0;
+        margin-bottom: 0.5rem;
+    }
+    
+    /* Adjust report tables */
+    .report-table th, .report-table td {
+        padding: 0.4rem;
+        font-size: 0.8rem;
+    }
+    
+    /* Adjust report charts */
+    .report-chart {
+        height: 200px !important;
+    }
+}
+
+/* Sidebar Enhancements */
+@media (max-width: 768px) {
+    /* Show sidebar as a dropdown on mobile */
+    .sidebar-mobile-toggle {
+        display: block;
+        margin-bottom: 1rem;
+    }
+    
+    .sidebar {
+        display: none;
+        position: fixed;
+        top: 56px;
+        left: 0;
+        width: 100%;
+        height: calc(100% - 56px);
+        z-index: 1030;
+        overflow-y: auto;
+        padding-bottom: 56px;
+    }
+    
+    .sidebar.show {
+        display: block;
+    }
+    
+    /* Adjust sidebar items */
+    .sidebar .nav-link {
+        padding: 0.75rem 1rem;
+    }
+    
+    /* Add close button to sidebar */
+    .sidebar-close {
+        display: block;
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 1.5rem;
+        color: #333;
+        cursor: pointer;
+    }
+}
+
+/* Accessibility Enhancements */
+@media (max-width: 992px) {
+    /* Increase touch target sizes */
+    .nav-link, .btn, .dropdown-item {
+        padding: 0.5rem 0.75rem;
+        min-height: 44px;
+    }
+    
+    /* Improve form field accessibility */
+    input, select, textarea {
+        font-size: 16px !important; /* Prevents iOS zoom on focus */
+    }
+    
+    /* Improve button contrast */
+    .btn-outline-secondary {
+        color: #495057;
+        border-color: #6c757d;
+    }
+}
+
+/* Print Enhancements */
+@media print {
+    /* Hide navigation and sidebar when printing */
+    .navbar, .sidebar, .footer {
+        display: none !important;
+    }
+    
+    /* Adjust content for printing */
+    .main-content {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    
+    /* Ensure text is black for better printing */
+    body {
+        color: #000 !important;
+        background-color: #fff !important;
+    }
+    
+    /* Ensure links are visible */
+    a {
+        color: #000 !important;
+        text-decoration: underline !important;
+    }
+    
+    /* Adjust tables for printing */
+    .table {
+        border-collapse: collapse !important;
+    }
+    
+    .table td, .table th {
+        background-color: #fff !important;
+        border: 1px solid #000 !important;
+    }
+    
+    /* Adjust certificates for printing */
+    .certificate-container {
+        border: 1px solid #000 !important;
+        box-shadow: none !important;
+    }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+    body.dark-mode-enabled {
+        background-color: #121212;
+        color: #e0e0e0;
+    }
+    
+    body.dark-mode-enabled .card {
+        background-color: #1e1e1e;
+        border-color: #333;
+    }
+    
+    body.dark-mode-enabled .card-header {
+        background-color: #2a2a2a;
+        border-color: #333;
+    }
+    
+    body.dark-mode-enabled .table {
+        color: #e0e0e0;
+    }
+    
+    body.dark-mode-enabled .table-striped tbody tr:nth-of-type(odd) {
+        background-color: rgba(255, 255, 255, 0.05);
+    }
+    
+    body.dark-mode-enabled .form-control {
+        background-color: #2a2a2a;
+        border-color: #444;
+        color: #e0e0e0;
+    }
+    
+    body.dark-mode-enabled .input-group-text {
+        background-color: #333;
+        border-color: #444;
+        color: #e0e0e0;
+    }
+    
+    body.dark-mode-enabled .modal-content {
+        background-color: #1e1e1e;
+        border-color: #333;
+    }
+    
+    body.dark-mode-enabled .close {
+        color: #e0e0e0;
+    }
+    
+    body.dark-mode-enabled .sidebar {
+        background-color: #1a1a1a;
+        border-color: #333;
+    }
+    
+    body.dark-mode-enabled .sidebar .nav-link {
+        color: #e0e0e0;
+    }
+    
+    body.dark-mode-enabled .sidebar .nav-link:hover {
+        background-color: #333;
+    }
+    
+    body.dark-mode-enabled .sidebar .nav-link.active {
+        background-color: #0056b3;
+    }
+    
+    body.dark-mode-enabled .footer {
+        background-color: #1a1a1a;
+        border-color: #333;
+    }
+}

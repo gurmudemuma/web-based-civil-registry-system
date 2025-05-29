@@ -4,18 +4,80 @@
     <title><?php echo isset($page_title) ? htmlspecialchars($page_title) . ' - ' . SYSTEM_NAME : SYSTEM_NAME; ?></title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php if (isset($security) && method_exists($security, 'generateCsrfToken')): ?>
+    <meta name="csrf-token" content="<?php echo $security->generateCsrfToken(); ?>">
+    <?php endif; ?>
+    
+    <?php if (isset($session) && method_exists($session, 'isLoggedIn') && $session->isLoggedIn()): ?>
+    <input type="hidden" id="current-user-id" value="<?php echo $session->getUserId(); ?>">
+    <input type="hidden" id="websocket-token" value="<?php echo generate_websocket_token($session->getUserId()); ?>">
+    <?php endif; ?>
     <link href="css/bootstrap.min.css" rel="stylesheet">
     <link href="css/modern-business.css" rel="stylesheet">
     <link href="font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css">
     <link href="css/global-styles.css" rel="stylesheet">
     <link href="css/custom-fixes.css" rel="stylesheet">
     <link href="css/form-styles.css" rel="stylesheet"><!-- Global form styling -->
+    <link href="css/notification-styles.css" rel="stylesheet"><!-- Notification styling -->
+    <link href="css/responsive-enhancements.css" rel="stylesheet"><!-- Responsive enhancements -->
     <?php if (isset($additional_css)): ?>
         <?php foreach ($additional_css as $css): ?>
             <link href="<?php echo htmlspecialchars($css); ?>" rel="stylesheet">
         <?php endforeach; ?>
     <?php endif; ?>
     <style>
+        /* Notification Styles */
+        #notification-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-size: 0.7rem;
+            padding: 0.25rem 0.4rem;
+            margin-top: -5px;
+            margin-right: -5px;
+        }
+        
+        #notification-container {
+            width: 350px;
+            padding: 0;
+        }
+        
+        #notification-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .dropdown-header {
+            background-color: #f8f9fa;
+            padding: 0.75rem 1rem;
+            font-weight: bold;
+        }
+        
+        .dropdown-item.unread {
+            background-color: #e8f4ff;
+            border-left: 3px solid #007bff;
+        }
+        
+        .notification-content {
+            padding: 5px 0;
+        }
+        
+        .notification-title {
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+        
+        .notification-message {
+            font-size: 0.9rem;
+            margin-bottom: 3px;
+            color: #555;
+        }
+        
+        .notification-time {
+            font-size: 0.8rem;
+            color: #888;
+        }
+        
         /* Enhanced Header Styles */
         .navbar {
             box-shadow: 0 4px 12px rgba(0,0,0,0.25);
@@ -605,11 +667,50 @@
 
                     <!-- Login/User Menu -->
                     <?php if (isset($session) && is_object($session) && method_exists($session, 'isLoggedIn') && $session->isLoggedIn()): ?>
-                        <li class="nav-item">
-                            <a class="nav-link" href="notifications.php">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="notificationDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <i class="fa fa-bell"></i>
-                                <span class="badge badge-danger notification-badge">0</span>
+                                <?php
+                                $unread_count = 0;
+                                if (isset($notification_manager) && isset($session) && $session->isLoggedIn()) {
+                                    $unread_count = $notification_manager->getUnreadCount($session->getUserId());
+                                }
+                                ?>
+                                <span class="badge badge-danger" id="notification-badge" style="<?php echo $unread_count > 0 ? '' : 'display: none;'; ?>"><?php echo $unread_count; ?></span>
                             </a>
+                            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="notificationDropdown" id="notification-container">
+                                <div class="dropdown-header d-flex justify-content-between align-items-center">
+                                    <span>Notifications</span>
+                                    <a href="#" id="mark-all-read" class="text-primary small">Mark all as read</a>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <div id="notification-list" style="max-height: 300px; overflow-y: auto;">
+                                    <?php
+                                    if (isset($notification_manager) && isset($session) && $session->isLoggedIn()) {
+                                        $notifications = $notification_manager->getForUser($session->getUserId(), 5);
+                                        if (!empty($notifications)) {
+                                            foreach ($notifications as $notification) {
+                                                $unread_class = $notification['is_read'] ? '' : 'unread';
+                                                $link = $notification['link'] ?: '#';
+                                                echo '<a class="dropdown-item ' . $unread_class . '" href="' . htmlspecialchars($link) . '" data-notification-id="' . $notification['notification_id'] . '">';
+                                                echo '<div class="notification-content">';
+                                                echo '<div class="notification-title">' . htmlspecialchars($notification['title']) . '</div>';
+                                                echo '<div class="notification-message">' . htmlspecialchars($notification['message']) . '</div>';
+                                                echo '<div class="notification-time small text-muted">' . date('M j, Y g:i A', strtotime($notification['created_at'])) . '</div>';
+                                                echo '</div>';
+                                                echo '</a>';
+                                            }
+                                        } else {
+                                            echo '<div class="dropdown-item text-center">No notifications</div>';
+                                        }
+                                    } else {
+                                        echo '<div class="dropdown-item text-center">No notifications</div>';
+                                    }
+                                    ?>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item text-center" href="notifications.php">View all notifications</a>
+                            </div>
                         </li>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

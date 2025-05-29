@@ -296,4 +296,104 @@ function display_errors($errors, $type = 'danger') {
 
     return $html;
 }
+
+/**
+ * Send a notification to a user
+ * 
+ * @param int $user_id User ID
+ * @param string $title Notification title
+ * @param string $message Notification message
+ * @param string $type Notification type (optional)
+ * @param string $link Notification link (optional)
+ * @return int|bool Notification ID on success, false on failure
+ */
+function send_notification($user_id, $title, $message, $type = null, $link = null) {
+    global $notification_manager;
+    
+    if (!isset($notification_manager)) {
+        error_log("Notification manager not initialized");
+        return false;
+    }
+    
+    return $notification_manager->create($user_id, $title, $message, $type, $link);
+}
+
+/**
+ * Send a notification to multiple users
+ * 
+ * @param array $user_ids Array of user IDs
+ * @param string $title Notification title
+ * @param string $message Notification message
+ * @param string $type Notification type (optional)
+ * @param string $link Notification link (optional)
+ * @return int Number of notifications created
+ */
+function send_notification_to_multiple($user_ids, $title, $message, $type = null, $link = null) {
+    global $notification_manager;
+    
+    if (!isset($notification_manager)) {
+        error_log("Notification manager not initialized");
+        return 0;
+    }
+    
+    return $notification_manager->createMultiple($user_ids, $title, $message, $type, $link);
+}
+
+/**
+ * Send a notification to all users with a specific role
+ * 
+ * @param string $role User role
+ * @param string $title Notification title
+ * @param string $message Notification message
+ * @param string $type Notification type (optional)
+ * @param string $link Notification link (optional)
+ * @return int Number of notifications created
+ */
+function send_notification_to_role($role, $title, $message, $type = null, $link = null) {
+    global $notification_manager;
+    
+    if (!isset($notification_manager)) {
+        error_log("Notification manager not initialized");
+        return 0;
+    }
+    
+    return $notification_manager->createForRole($role, $title, $message, $type, $link);
+}
+
+/**
+ * Send a notification to all users
+ * 
+ * @param string $title Notification title
+ * @param string $message Notification message
+ * @param string $type Notification type (optional)
+ * @param string $link Notification link (optional)
+ * @return int Number of notifications created
+ */
+function send_notification_to_all($title, $message, $type = null, $link = null) {
+    global $notification_manager;
+    
+    if (!isset($notification_manager)) {
+        error_log("Notification manager not initialized");
+        return 0;
+    }
+    
+    return $notification_manager->createForAll($title, $message, $type, $link);
+}
+
+/**
+ * Get unread notification count for a user
+ * 
+ * @param int $user_id User ID
+ * @return int Number of unread notifications
+ */
+function get_unread_notification_count($user_id) {
+    global $notification_manager;
+    
+    if (!isset($notification_manager)) {
+        error_log("Notification manager not initialized");
+        return 0;
+    }
+    
+    return $notification_manager->getUnreadCount($user_id);
+}
 ?>

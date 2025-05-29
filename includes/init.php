@@ -39,6 +39,18 @@ require_once __DIR__ . '/certificate_generator.php';
 // Include validation class
 require_once __DIR__ . '/validation.php';
 
+// Include notification manager class
+require_once __DIR__ . '/classes/NotificationManager.php';
+
+// Include notification triggers
+require_once __DIR__ . '/notification_triggers.php';
+
+// Include WebSocket authentication
+require_once __DIR__ . '/websocket_auth.php';
+
+// Include certificate enhancer class
+require_once __DIR__ . '/classes/CertificateEnhancer.php';
+
 // Define system constants
 define('SYSTEM_VERSION', '1.0.0');
 define('SYSTEM_NAME', 'CVRS');
@@ -239,6 +251,17 @@ function generate_pagination($total_items, $items_per_page, $current_page, $url_
 if (mt_rand(1, 100) === 1 && isset($session) && isset($db) && $db->isConnected()) {
     $session->cleanupRememberTokens();
 }
+
+// Initialize notification manager
+$notification_manager = new NotificationManager($db);
+
+// Clean up old notifications (1% chance to run on each page load)
+if (mt_rand(1, 100) === 1 && isset($db) && $db->isConnected()) {
+    $notification_manager->cleanupOld(30); // Keep notifications for 30 days
+}
+
+// Initialize certificate enhancer
+$certificate_enhancer = new CertificateEnhancer($db);
 
 // Log system initialization
 log_security_event("System initialized", 'info', get_system_info());

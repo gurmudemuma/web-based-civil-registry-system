@@ -1,0 +1,16 @@
+{
+    "name": "cvrs/webpro",
+    "description": "Civil and Vital Event Registration System",
+    "type": "project",
+    "require": {
+        "php": ">=7.2.0",
+        "cboden/ratchet": "^0.4.4",
+        "react/event-loop": "^1.2",
+        "react/socket": "^1.9"
+    },
+    "autoload": {
+        "psr-4": {
+            "CVRS\\": "src/"
+        }
+    }
+}

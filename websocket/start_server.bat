@@ -1,0 +1,3 @@
+@echo off
+echo Starting WebSocket Notification Server...
+php -q server.php

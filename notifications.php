@@ -68,19 +68,34 @@ if (isset($_GET['delete_all'])) {
     }
 }
 
-// Get notifications
+// Get notifications using the notification manager
 $notifications = [];
 $unread_count = 0;
+$user_settings = [];
 
 try {
     // Get unread count
-    $sql = "SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND is_read = 0";
-    $result = $db->getRecord($sql, [$user_id]);
-    $unread_count = $result ? $result['count'] : 0;
+    $unread_count = $notification_manager->getUnreadCount($user_id);
     
     // Get all notifications
-    $sql = "SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC";
-    $notifications = $db->getRecords($sql, [$user_id]);
+    $notifications = $notification_manager->getForUser($user_id, 50);
+    
+    // Get user notification settings
+    $sql = "SELECT * FROM user_settings WHERE user_id = ?";
+    $user_settings = $db->getRecord($sql, [$user_id]);
+    
+    // Default settings if none exist
+    if (!$user_settings) {
+        $user_settings = [
+            'browser_notifications' => 1,
+            'email_notifications' => 1,
+            'sound_notifications' => 1,
+            'notification_types' => json_encode(['system', 'registration', 'certificate', 'verification', 'reminder']),
+            'notification_frequency' => 'immediate'
+        ];
+    } else if (isset($user_settings['notification_types']) && is_string($user_settings['notification_types'])) {
+        $user_settings['notification_types'] = json_decode($user_settings['notification_types'], true);
+    }
 } catch (Exception $e) {
     $page_error = 'Error loading notifications: ' . $e->getMessage();
 }
@@ -151,26 +166,33 @@ include_template('global_header', [
                         <p>You don't have any notifications.</p>
                     </div>
                 <?php else: ?>
-                    <div class="list-group">
+                    <?php if (empty($notifications)): ?>
+                        <div class="notification-empty">
+                            <i class="fa fa-bell-slash"></i>
+                            <p>You don't have any notifications.</p>
+                        </div>
+                    <?php else: ?>
                         <?php foreach ($notifications as $notification): ?>
-                            <div class="list-group-item list-group-item-action <?php echo $notification['is_read'] ? '' : 'list-group-item-primary'; ?>">
-                                <div class="d-flex w-100 justify-content-between">
-                                    <h5 class="mb-1">
+                            <div class="notification-list-item <?php echo $notification['is_read'] ? '' : 'unread'; ?>">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h5 class="notification-title mb-0">
                                         <?php if (!$notification['is_read']): ?>
-                                            <span class="badge bg-danger">New</span>
+                                            <span class="badge badge-danger">New</span>
                                         <?php endif; ?>
                                         <?php echo htmlspecialchars($notification['title']); ?>
                                     </h5>
-                                    <small><?php echo date('Y-m-d H:i', strtotime($notification['created_at'])); ?></small>
+                                    <span class="notification-time"><?php echo date('M j, Y g:i A', strtotime($notification['created_at'])); ?></span>
                                 </div>
-                                <p class="mb-1"><?php echo htmlspecialchars($notification['message']); ?></p>
-                                <div class="d-flex justify-content-between">
-                                    <small>
-                                        <?php if ($notification['notification_type']): ?>
-                                            <span class="badge bg-info"><?php echo htmlspecialchars($notification['notification_type']); ?></span>
-                                        <?php endif; ?>
-                                    </small>
+                                <p class="notification-message"><?php echo htmlspecialchars($notification['message']); ?></p>
+                                <div class="d-flex justify-content-between align-items-center">
                                     <div>
+                                        <?php if ($notification['notification_type']): ?>
+                                            <span class="notification-type <?php echo htmlspecialchars($notification['notification_type']); ?>">
+                                                <?php echo htmlspecialchars(ucfirst($notification['notification_type'])); ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="notification-actions">
                                         <?php if (!$notification['is_read']): ?>
                                             <a href="notifications.php?mark_read=<?php echo $notification['notification_id']; ?>" class="btn btn-sm btn-primary">
                                                 <i class="fa fa-check"></i> Mark as Read
@@ -188,7 +210,7 @@ include_template('global_header', [
                                 </div>
                             </div>
                         <?php endforeach; ?>
-                    </div>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>
@@ -197,52 +219,119 @@ include_template('global_header', [
 
 <div class="row mt-4">
     <div class="col-md-12">
-        <div class="card">
+        <div class="card notification-settings">
             <div class="card-header bg-primary text-white">
                 <h5 class="card-title mb-0">Notification Settings</h5>
             </div>
             <div class="card-body">
                 <form method="post" action="notification_settings.php">
-    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="email_notifications" name="email_notifications" checked>
-                        <label class="form-check-label" for="email_notifications">
-                            Receive email notifications
-                        </label>
+                    <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h5 class="mb-0">Delivery Methods</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="browser_notifications" name="browser_notifications" <?php echo (isset($user_settings['browser_notifications']) && $user_settings['browser_notifications']) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="browser_notifications">
+                                            <i class="fa fa-bell text-primary"></i> Browser notifications
+                                        </label>
+                                        <small class="form-text text-muted">Receive notifications in your browser</small>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="email_notifications" name="email_notifications" <?php echo (isset($user_settings['email_notifications']) && $user_settings['email_notifications']) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="email_notifications">
+                                            <i class="fa fa-envelope text-primary"></i> Email notifications
+                                        </label>
+                                        <small class="form-text text-muted">Receive important notifications via email</small>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="sound_notifications" name="sound_notifications" <?php echo (isset($user_settings['sound_notifications']) && $user_settings['sound_notifications']) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="sound_notifications">
+                                            <i class="fa fa-volume-up text-primary"></i> Sound alerts
+                                        </label>
+                                        <small class="form-text text-muted">Play a sound when you receive a notification</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h5 class="mb-0">Notification Types</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="system_notifications_type" name="notification_types[]" value="system" <?php echo (isset($user_settings['notification_types']) && is_array($user_settings['notification_types']) && in_array('system', $user_settings['notification_types'])) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="system_notifications_type">
+                                            <span class="notification-type system">System</span> System announcements
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="registration_notifications" name="notification_types[]" value="registration" <?php echo (isset($user_settings['notification_types']) && is_array($user_settings['notification_types']) && in_array('registration', $user_settings['notification_types'])) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="registration_notifications">
+                                            <span class="notification-type registration">Registration</span> Registration updates
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="certificate_notifications" name="notification_types[]" value="certificate" <?php echo (isset($user_settings['notification_types']) && is_array($user_settings['notification_types']) && in_array('certificate', $user_settings['notification_types'])) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="certificate_notifications">
+                                            <span class="notification-type certificate">Certificate</span> Certificate updates
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="verification_notifications" name="notification_types[]" value="verification" <?php echo (isset($user_settings['notification_types']) && is_array($user_settings['notification_types']) && in_array('verification', $user_settings['notification_types'])) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="verification_notifications">
+                                            <span class="notification-type verification">Verification</span> Verification updates
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="reminder_notifications" name="notification_types[]" value="reminder" <?php echo (isset($user_settings['notification_types']) && is_array($user_settings['notification_types']) && in_array('reminder', $user_settings['notification_types'])) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="reminder_notifications">
+                                            <span class="notification-type reminder">Reminder</span> Reminders
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="system_notifications" name="system_notifications" checked>
-                        <label class="form-check-label" for="system_notifications">
-                            Receive system notifications
-                        </label>
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header bg-light">
+                                    <h5 class="mb-0">Frequency Settings</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="form-group">
+                                        <label for="notification_frequency">Email Digest Frequency</label>
+                                        <select class="form-control" id="notification_frequency" name="notification_frequency">
+                                            <option value="immediate" <?php echo (isset($user_settings['notification_frequency']) && $user_settings['notification_frequency'] == 'immediate') ? 'selected' : ''; ?>>Immediate (as they happen)</option>
+                                            <option value="daily" <?php echo (isset($user_settings['notification_frequency']) && $user_settings['notification_frequency'] == 'daily') ? 'selected' : ''; ?>>Daily Digest</option>
+                                            <option value="weekly" <?php echo (isset($user_settings['notification_frequency']) && $user_settings['notification_frequency'] == 'weekly') ? 'selected' : ''; ?>>Weekly Digest</option>
+                                        </select>
+                                        <small class="form-text text-muted">How often you want to receive email notifications</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
-                    <h5 class="mt-4">Notification Types</h5>
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="registration_notifications" name="notification_types[]" value="registration" checked>
-                        <label class="form-check-label" for="registration_notifications">
-                            Registration updates
-                        </label>
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-save"></i> Save Settings
+                        </button>
                     </div>
-                    
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="certificate_notifications" name="notification_types[]" value="certificate" checked>
-                        <label class="form-check-label" for="certificate_notifications">
-                            Certificate updates
-                        </label>
-                    </div>
-                    
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="system_notifications_type" name="notification_types[]" value="system" checked>
-                        <label class="form-check-label" for="system_notifications_type">
-                            System announcements
-                        </label>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary mt-3">
-                        <i class="fa fa-save"></i> Save Settings
-                    </button>
                 </form>
             </div>
         </div>
