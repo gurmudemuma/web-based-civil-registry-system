@@ -6,7 +6,7 @@
  */
 
 // Include system initialization
-require_once 'includes/init.php';
+require_once __DIR__ . '/../includes/init.php';
 
 // Set page title
 $page_title = 'Check Deprecated Terminology';
@@ -248,7 +248,7 @@ include_template('global_header', [
                             </a>
                         </div>
                         <div class="col-md-4 mb-3">
-                            <a href="system_test.php" class="btn btn-secondary btn-block">
+                            <a href="../system_test.php" class="btn btn-secondary btn-block">
                                 <i class="fa fa-check-square"></i> Run System Test
                             </a>
                         </div>

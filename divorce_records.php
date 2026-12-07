@@ -22,6 +22,11 @@ if (!$session->isLoggedIn() || (!$session->isAdmin() && !$session->isTownAdmin()
 // Initialize variables
 $page_error = '';
 $page_success = '';
+
+// Result message carried over the redirect after a record action (2026-12-07 fix)
+if (isset($_GET['msg']) && $_GET['msg'] !== '') {
+    $page_success = $_GET['msg'];
+}
 $records = [];
 $total_records = 0;
 $current_page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
@@ -39,7 +44,7 @@ $conditions = [];
 $params = [];
 
 if (!empty($search)) {
-    $conditions[] = "(h.fname LIKE ? OR h.lname LIKE ? OR w.fname LIKE ? OR w.lname LIKE ? OR dr.registration_number LIKE ?)";
+    $conditions[] = "(h.first_name LIKE ? OR h.last_name LIKE ? OR w.first_name LIKE ? OR w.last_name LIKE ? OR dr.registration_number LIKE ?)";
     $search_param = "%$search%";
     $params[] = $search_param;
     $params[] = $search_param;
@@ -77,12 +82,7 @@ $where_clause = !empty($conditions) ? "WHERE " . implode(" AND ", $conditions) :
 
 // Get total records count
 try {
-    $count_sql = "SELECT COUNT(*) as total
-                 FROM divorce_records dr
-                 LEFT JOIN marriage_records mr ON dr.marriage_id = mr.marriage_id
-                 LEFT JOIN persons h ON mr.husband_id = h.person_id
-                 LEFT JOIN persons w ON mr.wife_id = w.person_id
-                 $where_clause";
+    $count_sql = "SELECT COUNT(*) as total FROM divorce_records dr LEFT JOIN marriage_records mr ON dr.marriage_id = mr.marriage_id LEFT JOIN persons h ON mr.husband_id = h.person_id LEFT JOIN persons w ON mr.wife_id = w.person_id $where_clause";
     $result = $db->getRecord($count_sql, $params);
     $total_records = ($result && isset($result['total'])) ? $result['total'] : 0;
 } catch (Exception $e) {
@@ -101,21 +101,7 @@ if ($current_page < 1) {
 
 // Get records for current page
 try {
-    $sql = "SELECT dr.*, mr.marriage_date, mr.marriage_place,
-                  h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname,
-                  w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname,
-                  k.kebele_name, t.town_name,
-                  CONCAT(a.fname, ' ', a.lname) as registered_by_name
-           FROM divorce_records dr
-           LEFT JOIN marriage_records mr ON dr.marriage_id = mr.marriage_id
-           LEFT JOIN persons h ON mr.husband_id = h.person_id
-           LEFT JOIN persons w ON mr.wife_id = w.person_id
-           LEFT JOIN kebeles k ON dr.kebele_id = k.kebele_id
-           LEFT JOIN towns t ON k.town_id = t.town_id
-           LEFT JOIN account a ON dr.registered_by = a.account_id
-           $where_clause
-           ORDER BY dr.registered_at DESC
-           LIMIT $offset, $records_per_page";
+    $sql = "SELECT dr.*, dr.date_of_divorce AS divorce_date, mr.date_of_marriage AS marriage_date, mr.place_of_marriage AS marriage_place, h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname, w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname, k.kebele_name, t.town_name, CONCAT(a.fname, ' ', a.lname) as registered_by_name FROM divorce_records dr LEFT JOIN marriage_records mr ON dr.marriage_id = mr.marriage_id LEFT JOIN persons h ON mr.husband_id = h.person_id LEFT JOIN persons w ON mr.wife_id = w.person_id LEFT JOIN kebeles k ON dr.kebele_id = k.kebele_id LEFT JOIN towns t ON dr.town_id = t.town_id LEFT JOIN account a ON dr.registered_by = a.account_id $where_clause ORDER BY dr.registration_date DESC LIMIT $offset, $records_per_page";
 
     $records = $db->getRecords($sql, $params);
 } catch (Exception $e) {
@@ -132,56 +118,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && isset($_
         $record_id = (int)$_POST['record_id'];
 
         try {
+            $action_result = null; // affected rows, or false on DB error
             switch ($action) {
                 case 'approve':
                     if ($session->isAdmin() || $session->isTownAdmin()) {
-                        $db->update('divorce_records',
-                            ['status' => 'Approved', 'approved_by' => $session->getUserId(), 'approved_at' => date('Y-m-d H:i:s')],
-                            'id = ?', [$record_id]);
-                        $page_success = "Record approved successfully.";
+                        $action_result = $db->execute(
+                            "UPDATE divorce_records SET status = 'Approved', approved_by = ?, approved_at = NOW() WHERE divorce_id = ? AND status = 'Verified'",
+                            [$session->getUserId(), $record_id]);
+                        if ($action_result === 1) {
+                            $page_success = "Record approved successfully.";
+                        } elseif ($action_result === false) {
+                            $page_error = "Failed to approve record: database error.";
+                        } else {
+                            $page_error = "Record could not be approved: it is not in Verified status (or does not exist).";
+                        }
                     } else {
                         $page_error = "You don't have permission to approve records.";
                     }
                     break;
-
                 case 'reject':
                     if ($session->isAdmin() || $session->isTownAdmin()) {
-                        $db->update('divorce_records',
-                            ['status' => 'Rejected', 'rejected_by' => $session->getUserId(), 'rejected_at' => date('Y-m-d H:i:s')],
-                            'id = ?', [$record_id]);
-                        $page_success = "Record rejected successfully.";
+                        $action_result = $db->execute(
+                            "UPDATE divorce_records SET status = 'Rejected', rejected_by = ?, rejected_at = NOW() WHERE divorce_id = ? AND status = 'Verified'",
+                            [$session->getUserId(), $record_id]);
+                        if ($action_result === 1) {
+                            $page_success = "Record rejected successfully.";
+                        } elseif ($action_result === false) {
+                            $page_error = "Failed to reject record: database error.";
+                        } else {
+                            $page_error = "Record could not be rejected: it is not in Verified status (or does not exist).";
+                        }
                     } else {
                         $page_error = "You don't have permission to reject records.";
                     }
                     break;
-
                 case 'verify':
                     if ($session->isKebeleAdmin()) {
-                        $db->update('divorce_records',
-                            ['status' => 'Verified', 'verified_by' => $session->getUserId(), 'verified_at' => date('Y-m-d H:i:s')],
-                            'id = ?', [$record_id]);
-                        $page_success = "Record verified successfully.";
+                        $action_result = $db->execute(
+                            "UPDATE divorce_records SET status = 'Verified', verified_by = ?, verified_at = NOW() WHERE divorce_id = ? AND status = 'Pending'",
+                            [$session->getUserId(), $record_id]);
+                        if ($action_result === 1) {
+                            $page_success = "Record verified successfully.";
+                        } elseif ($action_result === false) {
+                            $page_error = "Failed to verify record: database error.";
+                        } else {
+                            $page_error = "Record could not be verified: it is not in Pending status (or does not exist).";
+                        }
                     } else {
                         $page_error = "You don't have permission to verify records.";
                     }
                     break;
-
                 case 'delete':
                     if ($session->isAdmin()) {
-                        $db->delete('divorce_records', 'id = ?', [$record_id]);
-                        $page_success = "Record deleted successfully.";
+                        $action_result = $db->execute("DELETE FROM divorce_records WHERE divorce_id = ?", [$record_id]);
+                        if ($action_result === 1) {
+                            $page_success = "Record deleted successfully.";
+                        } elseif ($action_result === false) {
+                            $page_error = "Failed to delete record: database error.";
+                        } else {
+                            $page_error = "Record could not be deleted: it does not exist.";
+                        }
                     } else {
                         $page_error = "You don't have permission to delete records.";
                     }
                     break;
-
                 default:
                     $page_error = "Invalid action.";
                     break;
             }
 
-            // Refresh the page to show updated data
-            redirect("divorce_records.php?page=$current_page&search=$search&status=$status&date_from=$date_from&date_to=$date_to&msg=" . urlencode($page_success));
+            if ($page_success !== '') {
+                redirect("divorce_records.php?page=$current_page&search=$search&status=$status&date_from=$date_from&date_to=$date_to&msg=" . urlencode($page_success));
+            }
 
         } catch (Exception $e) {
             $page_error = "Error processing action: " . $e->getMessage();
@@ -200,7 +208,7 @@ include_template('global_header', [
     <h1 class="h2">Divorce Records</h1>
     <div class="btn-toolbar mb-2 mb-md-0">
         <div class="btn-group mr-2">
-            <a href="divorce_registration.php" class="btn btn-sm btn-outline-primary">
+            <a href="divorce_registration_form.php" class="btn btn-sm btn-outline-primary">
                 <i class="fa fa-plus"></i> New Registration
             </a>
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
@@ -269,7 +277,7 @@ include_template('global_header', [
             <table class="table table-striped table-hover mb-0">
                 <thead class="thead-light">
                     <tr>
-                        <th>ID</th>
+                        <th>Registration Number</th>
                         <th>Husband</th>
                         <th>Wife</th>
                         <th>Divorce Date</th>
@@ -291,7 +299,7 @@ include_template('global_header', [
                                 <td><?php echo htmlspecialchars($record['husband_fname'] . ' ' . $record['husband_mname'] . ' ' . $record['husband_lname']); ?></td>
                                 <td><?php echo htmlspecialchars($record['wife_fname'] . ' ' . $record['wife_mname'] . ' ' . $record['wife_lname']); ?></td>
                                 <td><?php echo date('Y-m-d', strtotime($record['divorce_date'])); ?></td>
-                                <td><?php echo htmlspecialchars($record['court_name']); ?></td>
+                                <td><?php echo htmlspecialchars($record['place_of_divorce'] ?? $record['court_name'] ?? ''); ?></td>
                                 <td><?php echo date('Y-m-d', strtotime($record['registration_date'])); ?></td>
                                 <td>
                                     <?php
@@ -315,14 +323,14 @@ include_template('global_header', [
                                 </td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
-                                        <a href="view_divorce_record.php?id=<?php echo $record['id']; ?>" class="btn btn-info" title="View">
+                                        <a href="view_divorce_record.php?id=<?php echo $record['divorce_id']; ?>" class="btn btn-info" title="View">
                                             <i class="fa fa-eye"></i>
                                         </a>
 
                                         <?php if ($session->isKebeleAdmin() && $record['status'] === 'Pending'): ?>
                                             <form method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to verify this record?');">
                                                 <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                                                <input type="hidden" name="record_id" value="<?php echo $record['id']; ?>">
+                                                <input type="hidden" name="record_id" value="<?php echo $record['divorce_id']; ?>">
                                                 <input type="hidden" name="action" value="verify">
                                                 <button type="submit" class="btn btn-success" title="Verify">
                                                     <i class="fa fa-check"></i>
@@ -333,7 +341,7 @@ include_template('global_header', [
                                         <?php if (($session->isAdmin() || $session->isTownAdmin()) && $record['status'] === 'Verified'): ?>
                                             <form method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to approve this record?');">
                                                 <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                                                <input type="hidden" name="record_id" value="<?php echo $record['id']; ?>">
+                                                <input type="hidden" name="record_id" value="<?php echo $record['divorce_id']; ?>">
                                                 <input type="hidden" name="action" value="approve">
                                                 <button type="submit" class="btn btn-success" title="Approve">
                                                     <i class="fa fa-check"></i>
@@ -342,7 +350,7 @@ include_template('global_header', [
 
                                             <form method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to reject this record?');">
                                                 <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                                                <input type="hidden" name="record_id" value="<?php echo $record['id']; ?>">
+                                                <input type="hidden" name="record_id" value="<?php echo $record['divorce_id']; ?>">
                                                 <input type="hidden" name="action" value="reject">
                                                 <button type="submit" class="btn btn-danger" title="Reject">
                                                     <i class="fa fa-times"></i>
@@ -353,7 +361,7 @@ include_template('global_header', [
                                         <?php if ($session->isAdmin()): ?>
                                             <form method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this record? This action cannot be undone.');">
                                                 <input type="hidden" name="csrf_token" value="<?php echo $security->generateCsrfToken(); ?>">
-                                                <input type="hidden" name="record_id" value="<?php echo $record['id']; ?>">
+                                                <input type="hidden" name="record_id" value="<?php echo $record['divorce_id']; ?>">
                                                 <input type="hidden" name="action" value="delete">
                                                 <button type="submit" class="btn btn-danger" title="Delete">
                                                     <i class="fa fa-trash"></i>

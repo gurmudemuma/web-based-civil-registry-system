@@ -525,7 +525,7 @@
                             </li>
                         <?php endif; ?>
 
-                        <li class="nav-item dropdown <?php echo in_array(basename($_SERVER['PHP_SELF']), ['birth_registration.php', 'death_registration.php', 'marriage_registration.php', 'divorce_registration.php', 'birth_registration_form.php', 'death_registration_form.php', 'marriage_registration_form.php', 'divorce_registration_form.php', 'pending_verifications.php', 'verified_registrations.php']) ? 'active' : ''; ?>">
+                        <li class="nav-item dropdown <?php echo in_array(basename($_SERVER['PHP_SELF']), ['birth_registration_form.php', 'death_registration_form.php', 'marriage_registration_form.php', 'divorce_registration_form.php', 'pending_verifications.php', 'verified_registrations.php']) ? 'active' : ''; ?>">
                             <a class="nav-link dropdown-toggle" href="#" id="registrationDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <i class="fa fa-file-text fa-lg"></i> Registration
                             </a>

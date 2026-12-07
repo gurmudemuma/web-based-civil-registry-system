@@ -19,7 +19,7 @@ function trigger_registration_submission_notification($registration_type, $regis
     // Notification for the user who submitted the registration
     $title = ucfirst($registration_type) . ' Registration Submitted';
     $message = 'Your ' . $registration_type . ' registration has been submitted successfully and is pending verification.';
-    $link = $registration_type . '_registration_view.php?id=' . $registration_id;
+    $link = 'view_' . $registration_type . '_record.php?id=' . $registration_id;
     send_notification($user_id, $title, $message, 'registration', $link);
     
     // Notification for kebele admins
@@ -45,7 +45,7 @@ function trigger_registration_verification_notification($registration_type, $reg
     // Notification for the user who submitted the registration
     $title = ucfirst($registration_type) . ' Registration Verified';
     $message = 'Your ' . $registration_type . ' registration has been verified and is pending approval.';
-    $link = $registration_type . '_registration_view.php?id=' . $registration_id;
+    $link = 'view_' . $registration_type . '_record.php?id=' . $registration_id;
     send_notification($user_id, $title, $message, 'verification', $link);
     
     // Notification for town admins
@@ -87,7 +87,7 @@ function trigger_registration_rejection_notification($registration_type, $regist
     // Notification for the user who submitted the registration
     $title = ucfirst($registration_type) . ' Registration Rejected';
     $message = 'Your ' . $registration_type . ' registration has been rejected. Reason: ' . $reason;
-    $link = $registration_type . '_registration_view.php?id=' . $registration_id;
+    $link = 'view_' . $registration_type . '_record.php?id=' . $registration_id;
     send_notification($user_id, $title, $message, 'rejection', $link);
 }
 
@@ -286,7 +286,10 @@ function trigger_contact_form_notification($contact_id, $admin_ids) {
 function trigger_contact_form_response_notification($user_id, $contact_id) {
     $title = 'Response to Your Contact Form';
     $message = 'Your contact form submission has received a response.';
-    $link = 'contact_responses.php?id=' . $contact_id;
+    // The old target contact_responses.php never existed; the response goes
+    // to the user who submitted the form, so link to the public contact page
+    // (admin_contact_messages.php is admin-only and would bounce them).
+    $link = 'contact.php';
     send_notification($user_id, $title, $message, 'system', $link);
 }
 ?>

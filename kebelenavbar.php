@@ -146,27 +146,27 @@ $current_page = basename($_SERVER['PHP_SELF']);
                 </li>
                 
                 <li>
-                    <a href="#" class="<?php echo in_array($current_page, ['birth_registration.php', 'death_registration.php', 'marriage_registration.php', 'divorce_registration.php']) ? 'active' : ''; ?>">
+                    <a href="#" class="<?php echo in_array($current_page, ['birth_registration_form.php', 'death_registration_form.php', 'marriage_registration_form.php', 'divorce_registration_form.php']) ? 'active' : ''; ?>">
                         <i class="fa fa-file-text fa-fw"></i> Registrations<span class="fa arrow"></span>
                     </a>
                     <ul class="nav nav-second-level">
                         <li>
-                            <a href="birth_registration.php" class="<?php echo $current_page == 'birth_registration.php' ? 'active' : ''; ?>">
+                            <a href="birth_registration_form.php" class="<?php echo $current_page == 'birth_registration_form.php' ? 'active' : ''; ?>">
                                 <i class="fa fa-child fa-fw"></i> Birth Registration
                             </a>
                         </li>
                         <li>
-                            <a href="death_registration.php" class="<?php echo $current_page == 'death_registration.php' ? 'active' : ''; ?>">
+                            <a href="death_registration_form.php" class="<?php echo $current_page == 'death_registration_form.php' ? 'active' : ''; ?>">
                                 <i class="fa fa-plus-square fa-fw"></i> Death Registration
                             </a>
                         </li>
                         <li>
-                            <a href="marriage_registration.php" class="<?php echo $current_page == 'marriage_registration.php' ? 'active' : ''; ?>">
+                            <a href="marriage_registration_form.php" class="<?php echo $current_page == 'marriage_registration_form.php' ? 'active' : ''; ?>">
                                 <i class="fa fa-heart fa-fw"></i> Marriage Registration
                             </a>
                         </li>
                         <li>
-                            <a href="divorce_registration.php" class="<?php echo $current_page == 'divorce_registration.php' ? 'active' : ''; ?>">
+                            <a href="divorce_registration_form.php" class="<?php echo $current_page == 'divorce_registration_form.php' ? 'active' : ''; ?>">
                                 <i class="fa fa-chain-broken fa-fw"></i> Divorce Registration
                             </a>
                         </li>

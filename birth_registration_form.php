@@ -49,6 +49,80 @@ $user = $db->getRecord($sql, [$user_id]);
 $kebele_id = $user['kebele_id'] ?? null;
 $town_id = $user['town_id'] ?? null;
 
+/**
+ * Find an existing parent person row to reuse instead of inserting a duplicate
+ * (2026-12-07 gap-4 fix: a second birth for the same parents used to create
+ * two more person rows every time).
+ *
+ * Matching rule, in order:
+ *  1. ID number: if an ID number was supplied, reuse the person with that
+ *     exact id_number and gender. The ID number is the reliable identifier.
+ *  2. Full name: otherwise reuse the earliest person with the same full name
+ *     (first + middle + last, case-insensitive, trimmed), same gender, in
+ *     the same kebele — unless the stored row already carries a *different*
+ *     non-empty ID number, in which case it is treated as a different person
+ *     and a new row is created.
+ *  3. Otherwise return null and the caller inserts a new person row.
+ *
+ * When a name match is reused and the stored row has no id_number yet but
+ * the form supplied one, the id_number is filled in so later registrations
+ * match by ID number.
+ *
+ * Known limitation: two different adults with the identical full name in the
+ * same kebele and no ID numbers cannot be told apart and will be merged.
+ * The ID-number field is the disambiguator — always record it when known.
+ */
+function find_existing_parent($db, $first_name, $middle_name, $last_name, $gender, $id_number, $kebele_id) {
+    $first_name = trim($first_name);
+    $middle_name = trim($middle_name ?? '');
+    $last_name = trim($last_name);
+    $id_number = trim($id_number ?? '');
+
+    if ($first_name === '' || $last_name === '') {
+        return null;
+    }
+
+    // 1. ID-number match (strongest identifier).
+    if ($id_number !== '') {
+        $row = $db->getRecord(
+            "SELECT person_id, id_number FROM persons WHERE id_number = ? AND gender = ? ORDER BY person_id ASC LIMIT 1",
+            [$id_number, $gender]
+        );
+        if ($row) {
+            return (int)$row['person_id'];
+        }
+    }
+
+    // 2. Full-name + gender (+ kebele) match.
+    $sql = "SELECT person_id, id_number FROM persons
+            WHERE LOWER(TRIM(first_name)) = LOWER(?)
+              AND LOWER(TRIM(COALESCE(middle_name, ''))) = LOWER(?)
+              AND LOWER(TRIM(last_name)) = LOWER(?)
+              AND gender = ?";
+    $params = [$first_name, $middle_name, $last_name, $gender];
+    if ($kebele_id !== null && $kebele_id !== '') {
+        $sql .= " AND kebele_id = ?";
+        $params[] = $kebele_id;
+    }
+    $sql .= " ORDER BY person_id ASC LIMIT 1";
+    $row = $db->getRecord($sql, $params);
+    if (!$row) {
+        return null;
+    }
+    $stored_id = trim($row['id_number'] ?? '');
+    if ($stored_id !== '' && $id_number !== '' && $stored_id !== $id_number) {
+        // Same name but a different, already-recorded ID number: treat as a
+        // different person rather than merging two identities.
+        return null;
+    }
+    if ($stored_id === '' && $id_number !== '') {
+        // Fill in the ID number on the reused row so future registrations
+        // match by ID number.
+        $db->execute("UPDATE persons SET id_number = ? WHERE person_id = ?", [$id_number, $row['person_id']]);
+    }
+    return (int)$row['person_id'];
+}
+
 // Process form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Verify CSRF token
@@ -161,9 +235,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new Exception('Failed to insert child record.');
                 }
 
-                // Insert father record if provided
+                // Reuse the existing father row when the same parent was
+                // already registered (2026-12-07 gap-4 fix); insert only if new.
                 $father_id = null;
                 if (!empty($father_first_name)) {
+                    $father_id = find_existing_parent($db, $father_first_name, $father_middle_name, $father_last_name, 'Male', $father_id_number, $kebele_id);
+                }
+                if (!empty($father_first_name) && $father_id === null) {
                     $father_data = [
                         'first_name' => $father_first_name,
                         'middle_name' => $father_middle_name,
@@ -183,9 +261,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
 
-                // Insert mother record if provided
+                // Reuse the existing mother row when the same parent was
+                // already registered (2026-12-07 gap-4 fix); insert only if new.
                 $mother_id = null;
                 if (!empty($mother_first_name)) {
+                    $mother_id = find_existing_parent($db, $mother_first_name, $mother_middle_name, $mother_last_name, 'Female', $mother_id_number, $kebele_id);
+                }
+                if (!empty($mother_first_name) && $mother_id === null) {
                     $mother_data = [
                         'first_name' => $mother_first_name,
                         'middle_name' => $mother_middle_name,
@@ -399,6 +481,7 @@ include_template('global_header', [
 
         <div class="form-section">
             <h3 class="form-section-title">Father Information</h3>
+            <p class="text-muted small">If the father has been registered before, enter the same full name (and ID number if known) — the existing record will be reused instead of creating a duplicate.</p>
             <div class="row">
                 <div class="col-md-4">
                     <div class="form-group">
@@ -458,6 +541,7 @@ include_template('global_header', [
 
         <div class="form-section">
             <h3 class="form-section-title">Mother Information</h3>
+            <p class="text-muted small">If the mother has been registered before, enter the same full name (and ID number if known) — the existing record will be reused instead of creating a duplicate.</p>
             <div class="row">
                 <div class="col-md-4">
                     <div class="form-group">

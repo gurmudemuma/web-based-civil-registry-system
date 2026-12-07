@@ -271,7 +271,6 @@ include_template('global_header', [
                     <div class="alert alert-danger mt-3">
                         <h5>System Issues Detected</h5>
                         <p>The system has one or more issues that need to be fixed. Please review the test results above.</p>
-                        <a href="rebuild_all_db.php" class="btn btn-primary">Rebuild Database</a>
                     </div>
                 <?php else: ?>
                     <div class="alert alert-success mt-3">

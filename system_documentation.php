@@ -116,10 +116,10 @@ include_template('global_header', [
                                     <td>
                                         <ul>
                                             <li>kebele_dashboard.php</li>
-                                            <li>birth_registration.php</li>
-                                            <li>death_registration.php</li>
-                                            <li>marriage_registration.php</li>
-                                            <li>divorce_registration.php</li>
+                                            <li>birth_registration_form.php</li>
+                                            <li>death_registration_form.php</li>
+                                            <li>marriage_registration_form.php</li>
+                                            <li>divorce_registration_form.php</li>
                                             <li>pending_verifications.php</li>
                                             <li>certificate_requests.php</li>
                                             <li>resident_management.php</li>

@@ -126,7 +126,7 @@ try {
 <br>
 <br>
 <input type="submit" name="submit" class="btn btn-primary" value="Update Resident">
-<a href="view.php"   class="btn btn-success" >Back to Resident</a>
+<a href="view_residents.php"   class="btn btn-success" >Back to Resident</a>
 </ol>
 <br>
 <br>

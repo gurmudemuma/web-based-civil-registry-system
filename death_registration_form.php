@@ -73,32 +73,32 @@ $persons_list = [];
 try {
     if ($session->isAdmin() || $session->isTownAdmin()) {
         // Admin and Town Admin can see all persons
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
+        $sql = "SELECT p.person_id, p.first_name AS fname, p.last_name AS lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
                 FROM persons p 
                 JOIN kebeles k ON p.kebele_id = k.kebele_id 
                 JOIN towns t ON k.town_id = t.town_id 
                 WHERE p.status = 'active'
-                ORDER BY p.fname, p.lname";
+                ORDER BY p.first_name AS fname, p.last_name AS lname";
         $persons_list = $db->getRecords($sql);
     } elseif ($session->isKebeleAdmin()) {
         // Kebele Admin can only see persons in their kebele
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
+        $sql = "SELECT p.person_id, p.first_name AS fname, p.last_name AS lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
                 FROM persons p 
                 JOIN kebeles k ON p.kebele_id = k.kebele_id 
                 JOIN towns t ON k.town_id = t.town_id 
                 JOIN account a ON k.kebele_id = a.kebele_id 
                 WHERE a.account_id = ? AND p.status = 'active'
-                ORDER BY p.fname, p.lname";
+                ORDER BY p.first_name AS fname, p.last_name AS lname";
         $persons_list = $db->getRecords($sql, [$session->getUserId()]);
     } else {
         // Resident can only see persons in their kebele
-        $sql = "SELECT p.person_id, p.fname, p.lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
+        $sql = "SELECT p.person_id, p.first_name AS fname, p.last_name AS lname, p.gender, p.date_of_birth, k.kebele_name, t.town_name 
                 FROM persons p 
                 JOIN kebeles k ON p.kebele_id = k.kebele_id 
                 JOIN towns t ON k.town_id = t.town_id 
                 JOIN account a ON k.kebele_id = a.kebele_id 
                 WHERE a.account_id = ? AND p.status = 'active'
-                ORDER BY p.fname, p.lname";
+                ORDER BY p.first_name AS fname, p.last_name AS lname";
         $persons_list = $db->getRecords($sql, [$session->getUserId()]);
     }
 } catch (Exception $e) {
@@ -165,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->beginTransaction();
                 
                 // Get person details
-                $person = $db->getRecord("SELECT fname, lname FROM persons WHERE person_id = ?", [$person_id]);
+                $person = $db->getRecord("SELECT first_name AS fname, last_name AS lname FROM persons WHERE person_id = ?", [$person_id]);
                 
                 if (!$person) {
                     throw new Exception('Person not found.');
@@ -173,7 +173,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 // Generate registration number
                 $registration_number = 'DR' . date('YmdHis') . rand(1000, 9999);
-                
+
+                // Derive town_id from the kebele (2026-12-07 fix): without it the
+                // record was invisible to town admins and town reports, whose
+                // scope is town_id. The kebele -> town link is authoritative.
+                $kebele_row = $db->getRecord("SELECT town_id FROM kebeles WHERE kebele_id = ?", [$kebele_id]);
+                if (!$kebele_row) {
+                    throw new Exception('Kebele not found.');
+                }
+                $town_id = $kebele_row['town_id'];
+
                 // Create death record
                 $death_data = [
                     'person_id' => $person_id,
@@ -185,6 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'registration_date' => date('Y-m-d'),
                     'registration_number' => $registration_number,
                     'kebele_id' => $kebele_id,
+                    'town_id' => $town_id,
                     'notes' => $notes,
                     'registered_by' => $session->getUserId(),
                     'status' => 'Pending'
@@ -199,8 +209,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Update person status
                 $update_data = [
                     'status' => 'deceased',
-                    'updated_at' => date('Y-m-d H:i:s'),
-                    'updated_by' => $session->getUserId()
+                    'updated_at' => date('Y-m-d H:i:s')
                 ];
                 
                 $result = $db->update('persons', $update_data, 'person_id = ?', [$person_id]);

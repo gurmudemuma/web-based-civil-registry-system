@@ -387,7 +387,7 @@ try {
                                 <h5>Birth Registration</h5>
                                 <p class="small">Manage birth registrations and certificates</p>
                                 <div class="btn-group">
-                                    <a href="birth_registration.php" class="btn btn-sm btn-primary">Register</a>
+                                    <a href="birth_registration_form.php" class="btn btn-sm btn-primary">Register</a>
                                     <a href="birth_records.php" class="btn btn-sm btn-outline-primary">Records</a>
                                 </div>
                             </div>
@@ -400,7 +400,7 @@ try {
                                 <h5>Death Registration</h5>
                                 <p class="small">Manage death registrations and certificates</p>
                                 <div class="btn-group">
-                                    <a href="death_registration.php" class="btn btn-sm btn-danger">Register</a>
+                                    <a href="death_registration_form.php" class="btn btn-sm btn-danger">Register</a>
                                     <a href="death_records.php" class="btn btn-sm btn-outline-danger">Records</a>
                                 </div>
                             </div>
@@ -413,7 +413,7 @@ try {
                                 <h5>Marriage Registration</h5>
                                 <p class="small">Manage marriage registrations and certificates</p>
                                 <div class="btn-group">
-                                    <a href="marriage_registration.php" class="btn btn-sm btn-success">Register</a>
+                                    <a href="marriage_registration_form.php" class="btn btn-sm btn-success">Register</a>
                                     <a href="marriage_records.php" class="btn btn-sm btn-outline-success">Records</a>
                                 </div>
                             </div>
@@ -426,7 +426,7 @@ try {
                                 <h5>Divorce Registration</h5>
                                 <p class="small">Manage divorce registrations and certificates</p>
                                 <div class="btn-group">
-                                    <a href="divorce_registration.php" class="btn btn-sm btn-warning">Register</a>
+                                    <a href="divorce_registration_form.php" class="btn btn-sm btn-warning">Register</a>
                                     <a href="divorce_records.php" class="btn btn-sm btn-outline-warning">Records</a>
                                 </div>
                             </div>
@@ -600,7 +600,6 @@ try {
                                 <i class="fa fa-database fa-3x text-secondary mb-3"></i>
                                 <h5>Database Management</h5>
                                 <p class="small">Manage database structure and data</p>
-                                <a href="rebuild_all_db.php" class="btn btn-sm btn-secondary">Rebuild</a>
                             </div>
                         </div>
                     </div>

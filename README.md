@@ -77,7 +77,7 @@ The system follows a modular architecture with the following components:
 
 1. Clone the repository to your web server directory
 2. Create a MySQL database named `cvrs_db`
-3. Import the database schema from `db/rebuild_database.sql`
+3. Import the canonical database schema from `db/updated_rebuild_database.sql`, then `db/create_missing_tables.sql` (system settings / sessions). The old `db/rebuild_database.sql` file held an unrelated vehicle/traffic schema with no vital-event tables and has been removed — do not recreate it.
 4. Configure the database connection in `includes/config.php`
 5. Ensure the web server has write permissions to the `logs` and `uploads` directories
 6. Access the system through your web browser

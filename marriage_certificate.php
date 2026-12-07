@@ -89,11 +89,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Get certificate data
 if ($certificate_id > 0) {
-    $sql = "SELECT c.*, m.*,
-            h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname, 
-            h.date_of_birth as husband_dob, h.nationality as husband_nationality, h.photo as husband_photo,
-            w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname, 
-            w.date_of_birth as wife_dob, w.nationality as wife_nationality, w.photo as wife_photo,
+    $sql = "SELECT c.*, m.*, m.date_of_marriage AS marriage_date, m.place_of_marriage AS marriage_place,
+            h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname, 
+            h.date_of_birth as husband_dob, h.nationality as husband_nationality, NULL AS husband_photo,
+            w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname, 
+            w.date_of_birth as wife_dob, w.nationality as wife_nationality, NULL AS wife_photo,
             t.town_name, k.kebele_name,
             a1.fname as issued_by_fname, a1.lname as issued_by_lname
             FROM certificates c
@@ -116,19 +116,33 @@ if ($certificate_id <= 0) {
     if ($session->isResident()) {
         // Get marriage records for the resident
         $sql = "SELECT m.*, 
-                h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname,
-                w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date
                 FROM marriage_records m
                 JOIN persons h ON m.husband_id = h.person_id
                 JOIN persons w ON m.wife_id = w.person_id
                 WHERE m.registered_by = ? AND m.status = 'Approved'
                 ORDER BY m.registration_date DESC";
         $marriage_records = $db->getRecords($sql, [$session->getUserId()]);
-    } elseif ($session->isTownAdmin() || $session->isAdmin()) {
+    } elseif ($session->isAdmin()) {
+        // Admin sees all approved records (admin has no town_id) — 2026-12-07 fix
         // Get all approved marriage records for the town
         $sql = "SELECT m.*, 
-                h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname,
-                w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date
+                FROM marriage_records m
+                JOIN persons h ON m.husband_id = h.person_id
+                JOIN persons w ON m.wife_id = w.person_id
+                WHERE m.status = 'Approved'
+                ORDER BY m.registration_date DESC";
+        $marriage_records = $db->getRecords($sql, []);} elseif ($session->isTownAdmin()) {
+        // Get all approved marriage records for the town
+        $sql = "SELECT m.*, 
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date
                 FROM marriage_records m
                 JOIN persons h ON m.husband_id = h.person_id
                 JOIN persons w ON m.wife_id = w.person_id
@@ -138,8 +152,9 @@ if ($certificate_id <= 0) {
     } elseif ($session->isKebeleAdmin()) {
         // Get all approved marriage records for the kebele
         $sql = "SELECT m.*, 
-                h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname,
-                w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date
                 FROM marriage_records m
                 JOIN persons h ON m.husband_id = h.person_id
                 JOIN persons w ON m.wife_id = w.person_id

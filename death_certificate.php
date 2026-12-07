@@ -89,17 +89,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Get certificate data
 if ($certificate_id > 0) {
-    $sql = "SELECT c.*, d.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth, p.nationality, p.photo,
+    $sql = "SELECT c.*, d.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth, p.nationality, NULL AS photo,
             t.town_name, k.kebele_name,
             a1.fname as issued_by_fname, a1.lname as issued_by_lname,
-            a2.fname as issued_to_fname, a2.lname as issued_to_lname
+            p.first_name as issued_to_fname, p.last_name as issued_to_lname
             FROM certificates c
             JOIN death_records d ON c.record_id = d.death_id
             JOIN persons p ON d.person_id = p.person_id
             LEFT JOIN towns t ON d.town_id = t.town_id
             LEFT JOIN kebeles k ON d.kebele_id = k.kebele_id
             LEFT JOIN account a1 ON c.issued_by = a1.account_id
-            LEFT JOIN account a2 ON c.issued_to = a2.account_id
             WHERE c.certificate_id = ? AND c.certificate_type = 'Death'";
     $certificate_data = $db->getRecord($sql, [$certificate_id]);
     
@@ -112,15 +111,23 @@ if ($certificate_id > 0) {
 if ($certificate_id <= 0) {
     if ($session->isResident()) {
         // Get death records for the resident
-        $sql = "SELECT d.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth
+        $sql = "SELECT d.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
                 FROM death_records d
                 JOIN persons p ON d.person_id = p.person_id
                 WHERE d.registered_by = ? AND d.status = 'Approved'
                 ORDER BY d.registration_date DESC";
         $death_records = $db->getRecords($sql, [$session->getUserId()]);
-    } elseif ($session->isTownAdmin() || $session->isAdmin()) {
+    } elseif ($session->isAdmin()) {
+        // Admin sees all approved records (admin has no town_id) — 2026-12-07 fix
         // Get all approved death records for the town
-        $sql = "SELECT d.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth
+        $sql = "SELECT d.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
+                FROM death_records d
+                JOIN persons p ON d.person_id = p.person_id
+                WHERE d.status = 'Approved'
+                ORDER BY d.registration_date DESC";
+        $death_records = $db->getRecords($sql, []);} elseif ($session->isTownAdmin()) {
+        // Get all approved death records for the town
+        $sql = "SELECT d.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
                 FROM death_records d
                 JOIN persons p ON d.person_id = p.person_id
                 WHERE d.town_id = ? AND d.status = 'Approved'
@@ -128,7 +135,7 @@ if ($certificate_id <= 0) {
         $death_records = $db->getRecords($sql, [$session->getTownId()]);
     } elseif ($session->isKebeleAdmin()) {
         // Get all approved death records for the kebele
-        $sql = "SELECT d.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth
+        $sql = "SELECT d.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
                 FROM death_records d
                 JOIN persons p ON d.person_id = p.person_id
                 WHERE d.kebele_id = ? AND d.status = 'Approved'
@@ -180,7 +187,7 @@ include_template('global_header', [
                         </tr>
                         <tr>
                             <th>Sex:</th>
-                            <td><?php echo htmlspecialchars($certificate_data['sex']); ?></td>
+                            <td><?php echo htmlspecialchars($certificate_data['gender']); ?></td>
                         </tr>
                         <tr>
                             <th>Date of Birth:</th>
@@ -280,7 +287,7 @@ include_template('global_header', [
                             <?php foreach ($death_records as $record): ?>
                                 <tr>
                                     <td><?php echo htmlspecialchars($record['fname'] . ' ' . $record['mname'] . ' ' . $record['lname']); ?></td>
-                                    <td><?php echo htmlspecialchars($record['sex']); ?></td>
+                                    <td><?php echo htmlspecialchars($record['gender']); ?></td>
                                     <td><?php echo date('Y-m-d', strtotime($record['date_of_death'])); ?></td>
                                     <td><?php echo date('Y-m-d', strtotime($record['registration_date'])); ?></td>
                                     <td><?php echo htmlspecialchars($record['registration_number']); ?></td>

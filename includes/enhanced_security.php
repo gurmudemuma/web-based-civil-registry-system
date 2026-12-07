@@ -33,61 +33,33 @@ class SecurityManager {
         return password_hash($password, PASSWORD_BCRYPT, ['cost' => HASH_COST]);
     }
 
-    // Verify a password against its hash
-    public function verifyPassword($password, $hash, $userId = null) { // Added $userId for re-hashing
-        global $db; // Needed for database update
-
-        // First try standard password_verify (BCRYPT)
+    // Verify a password against its hash. BCRYPT ONLY (password_verify).
+    // Legacy MD5 / SHA1 / plaintext fallbacks were removed 2026-12-07:
+    // accepting them let any old or plaintext seed password log in, and the
+    // failure log used to print the stored hash. Seeds are bcrypt now.
+    public function verifyPassword($password, $hash, $userId = null) {
+        if (!is_string($hash) || $hash === '') {
+            return false;
+        }
         if (password_verify($password, $hash)) {
             return true;
         }
-
-        // Function to re-hash and update password
-        $rehashAndUpdate = function($oldHashType) use ($password, $userId, $db) {
-            if ($userId && isset($db) && $db->isConnected()) {
-                $newHash = $this->hashPassword($password);
-                try {
-                    $db->update('account', ['password' => $newHash], 'account_id = ?', [$userId]);
-                    $this->logSecurityEvent("Password for user ID {$userId} re-hashed from {$oldHashType} to BCRYPT.", 'info');
-                } catch (Exception $e) {
-                    $this->logSecurityEvent("Failed to re-hash password for user ID {$userId} from {$oldHashType}: " . $e->getMessage(), 'error');
-                }
-            }
-        };
-
-        // Try MD5
-        if (md5($password) === $hash) {
-            $this->logSecurityEvent("User ID {$userId} authenticated with MD5 hash. Re-hashing password.", 'warning');
-            $rehashAndUpdate('MD5');
-            return true;
-        }
-
-        // Try SHA1
-        if (sha1($password) === $hash) {
-            $this->logSecurityEvent("User ID {$userId} authenticated with SHA1 hash. Re-hashing password.", 'warning');
-            $rehashAndUpdate('SHA1');
-            return true;
-        }
-
-        // Try plain text (HIGHLY DISCOURAGED - REMOVE ASAP)
-        // For this to work, we need to know the user ID to update the hash.
-        // This check should ideally be removed or heavily restricted.
-        if ($password === $hash && $userId) {
-             $this->logSecurityEvent("User ID {$userId} authenticated with PLAIN TEXT password. Re-hashing password. CRITICAL SECURITY RISK!", 'critical');
-             $rehashAndUpdate('Plain Text');
-             return true;
-        }
-
-        $this->logSecurityEvent("Password verification failed for user ID {$userId} (or user ID not provided for re-hash). Hash: " . $hash, 'warning');
+        $this->logSecurityEvent("Password verification failed for user ID {$userId}.", 'warning');
         return false;
     }
 
-    // Generate a CSRF token
+    // Generate a CSRF token. Reuses the token already in the session:
+    // regenerating on every call invalidated every other form on the same
+    // page (each table row / modal calls this), so on multi-form pages only
+    // the last form could ever submit. Fixed 2026-12-07 (live-test finding).
     public function generateCsrfToken() {
         if (session_status() == PHP_SESSION_NONE) {
             // Attempt to start session if not already started, though this should ideally be handled earlier.
             // Suppress errors if session cannot be started here, as it's a fallback.
             @session_start();
+        }
+        if (isset($_SESSION[CSRF_TOKEN_NAME]) && $_SESSION[CSRF_TOKEN_NAME] !== '') {
+            return $_SESSION[CSRF_TOKEN_NAME];
         }
         $token = bin2hex(random_bytes(32));
         $_SESSION[CSRF_TOKEN_NAME] = $token;

@@ -73,20 +73,20 @@ $marriage_list = [];
 try {
     if ($session->isAdmin() || $session->isTownAdmin()) {
         // Admin and Town Admin can see all marriages
-        $sql = "SELECT m.marriage_id, h.fname as husband_fname, h.lname as husband_lname,
-                w.fname as wife_fname, w.lname as wife_lname, m.marriage_date, k.kebele_name, t.town_name
+        $sql = "SELECT m.marriage_id, m.husband_id, m.wife_id, h.first_name as husband_fname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.last_name as wife_lname, m.date_of_marriage AS marriage_date, k.kebele_name, t.town_name
                 FROM marriage_records m
                 JOIN persons h ON m.husband_id = h.person_id
                 JOIN persons w ON m.wife_id = w.person_id
                 JOIN kebeles k ON m.kebele_id = k.kebele_id
                 JOIN towns t ON k.town_id = t.town_id
                 WHERE m.status = 'approved'
-                ORDER BY m.marriage_date DESC";
+                ORDER BY m.date_of_marriage DESC";
         $marriage_list = $db->getRecords($sql);
     } elseif ($session->isKebeleAdmin()) {
         // Kebele Admin can only see marriages in their kebele
-        $sql = "SELECT m.marriage_id, h.fname as husband_fname, h.lname as husband_lname,
-                w.fname as wife_fname, w.lname as wife_lname, m.marriage_date, k.kebele_name, t.town_name
+        $sql = "SELECT m.marriage_id, m.husband_id, m.wife_id, h.first_name as husband_fname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.last_name as wife_lname, m.date_of_marriage AS marriage_date, k.kebele_name, t.town_name
                 FROM marriage_records m
                 JOIN persons h ON m.husband_id = h.person_id
                 JOIN persons w ON m.wife_id = w.person_id
@@ -94,12 +94,12 @@ try {
                 JOIN towns t ON k.town_id = t.town_id
                 JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ? AND m.status = 'approved'
-                ORDER BY m.marriage_date DESC";
+                ORDER BY m.date_of_marriage DESC";
         $marriage_list = $db->getRecords($sql, [$session->getUserId()]);
     } else {
         // Resident can only see marriages in their kebele
-        $sql = "SELECT m.marriage_id, h.fname as husband_fname, h.lname as husband_lname,
-                w.fname as wife_fname, w.lname as wife_lname, m.marriage_date, k.kebele_name, t.town_name
+        $sql = "SELECT m.marriage_id, m.husband_id, m.wife_id, h.first_name as husband_fname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.last_name as wife_lname, m.date_of_marriage AS marriage_date, k.kebele_name, t.town_name
                 FROM marriage_records m
                 JOIN persons h ON m.husband_id = h.person_id
                 JOIN persons w ON m.wife_id = w.person_id
@@ -107,11 +107,37 @@ try {
                 JOIN towns t ON k.town_id = t.town_id
                 JOIN account a ON k.kebele_id = a.kebele_id
                 WHERE a.account_id = ? AND m.status = 'approved'
-                ORDER BY m.marriage_date DESC";
+                ORDER BY m.date_of_marriage DESC";
         $marriage_list = $db->getRecords($sql, [$session->getUserId()]);
     }
 } catch (Exception $e) {
     $errors[] = 'Error loading marriage list: ' . $e->getMessage();
+}
+
+// DECISION (2026-12-07, gap 5): a divorce is only offered for marriages with
+// Approved status — KEPT, not relaxed to Verified. Reasons: a divorce legally
+// dissolves a marriage, so only a marriage that has completed the full
+// Pending -> Verified -> Approved chain is a finalised legal fact; allowing
+// divorce of a merely-Verified marriage would let the divorce path implicitly
+// validate a marriage that never completed approval, and a marriage could
+// then be Rejected after its divorce was already registered. The rule is
+// enforced server-side (the POST handler only accepts a marriage_id from the
+// Approved list above) and is now also stated in the form UI below, with the
+// count of marriages still waiting for approval.
+$pending_marriage_count = 0;
+try {
+    if ($session->isAdmin() || $session->isTownAdmin()) {
+        $row = $db->getRecord("SELECT COUNT(*) AS n FROM marriage_records WHERE status IN ('Pending', 'Verified')");
+        $pending_marriage_count = $row ? (int)$row['n'] : 0;
+    } else {
+        $row = $db->getRecord(
+            "SELECT COUNT(*) AS n FROM marriage_records WHERE status IN ('Pending', 'Verified') AND kebele_id = ?",
+            [$session->getKebeleId()]
+        );
+        $pending_marriage_count = $row ? (int)$row['n'] : 0;
+    }
+} catch (Exception $e) {
+    $errors[] = 'Error counting marriages awaiting approval: ' . $e->getMessage();
 }
 
 // Process form submission
@@ -205,17 +231,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 // Generate registration number
                 $registration_number = 'DR' . date('YmdHis') . rand(1000, 9999);
-                
+
+                // Derive town_id from the kebele (2026-12-07 fix): without it the
+                // record was invisible to town admins and town reports, whose
+                // scope is town_id. The kebele -> town link is authoritative.
+                $kebele_row = $db->getRecord("SELECT town_id FROM kebeles WHERE kebele_id = ?", [$kebele_id]);
+                if (!$kebele_row) {
+                    throw new Exception('Kebele not found.');
+                }
+                $town_id = $kebele_row['town_id'];
+
                 // Create divorce record
                 $divorce_data = [
                     'marriage_id' => $marriage_id,
-                    'divorce_date' => $divorce_date,
-                    'divorce_reason' => $divorce_reason,
+                    'husband_id' => $marriage['husband_id'],
+                    'wife_id' => $marriage['wife_id'],
+                    'husband_id' => $marriage['husband_id'],
+                    'wife_id' => $marriage['wife_id'],
+                    'date_of_divorce' => $divorce_date,
+                    'reason_for_divorce' => $divorce_reason,
                     'court_name' => $court_name,
                     'court_case_number' => $court_case_number,
                     'registration_date' => date('Y-m-d'),
                     'registration_number' => $registration_number,
                     'kebele_id' => $kebele_id,
+                    'town_id' => $town_id,
                     'notes' => $notes,
                     'registered_by' => $session->getUserId(),
                     'status' => 'Pending'
@@ -227,19 +267,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new Exception('Failed to insert divorce record.');
                 }
                 
-                // Update marriage status
-                $update_data = [
-                    'status' => 'divorced',
-                    'updated_at' => date('Y-m-d H:i:s'),
-                    'updated_by' => $session->getUserId()
-                ];
-                
-                $result = $db->update('marriage_records', $update_data, 'marriage_id = ?', [$marriage_id]);
-                
-                if (!$result) {
-                    throw new Exception('Failed to update marriage status.');
-                }
-                
+                /* 2026-12-07 fix: do NOT change marriage_records.status on divorce.
+                   Its ENUM is the Pending/Verified/Approved/Rejected workflow;
+                   the divorce record itself is the proof of divorce. */
                 // Log the activity
                 log_activity('Registered divorce for marriage between ' . $marriage['husband_fname'] . ' ' . $marriage['husband_lname'] . ' and ' . $marriage['wife_fname'] . ' ' . $marriage['wife_lname'], 'divorce_registration', $divorce_id);
 
@@ -319,6 +349,16 @@ include_template('global_header', [
                         </select>
                     </div>
                     <div class="invalid-feedback">Please select a marriage.</div>
+                </div>
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle"></i> Only marriages with <strong>Approved</strong> status can be divorced.
+                    A marriage must first be verified by the kebele admin and approved before a divorce can be registered.
+                    <?php if (empty($marriage_list) && $pending_marriage_count > 0): ?>
+                        <br><strong>No approved marriages are available.</strong>
+                        <?php echo $pending_marriage_count; ?> marriage(s) are still Pending or Verified — they must be verified and approved first.
+                    <?php elseif (empty($marriage_list)): ?>
+                        <br><strong>No approved marriages are available.</strong> Register and approve a marriage first.
+                    <?php endif; ?>
                 </div>
             </div>
             
