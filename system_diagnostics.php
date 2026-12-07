@@ -412,7 +412,6 @@ $summary = "Found $total_errors errors, $total_warnings warnings, and $total_suc
         <div class="mt-4">
             <a href="index.php" class="btn btn-secondary">Back to Home</a>
             <a href="login_page.php" class="btn btn-primary">Go to Login</a>
-            <a href="fix_all_issues.php" class="btn btn-danger">Fix All Issues</a>
         </div>
     </div>
     

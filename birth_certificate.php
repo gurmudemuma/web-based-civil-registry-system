@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $birth_id,
                             $certificate_number,
                             $session->getUserId(),
-                            $birth_record['person_id']
+                            $birth_record['child_id']
                         ]);
                         
                         if ($result) {
@@ -89,18 +89,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Get certificate data
 if ($certificate_id > 0) {
-    $sql = "SELECT c.*, b.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth, p.place_of_birth,
-            p.father_name, p.mother_name, p.nationality, p.photo,
+    $sql = "SELECT c.*, b.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth, p.place_of_birth,
+            NULL AS father_name, NULL AS mother_name, p.nationality, NULL AS photo,
             t.town_name, k.kebele_name,
             a1.fname as issued_by_fname, a1.lname as issued_by_lname,
-            a2.fname as issued_to_fname, a2.lname as issued_to_lname
+            p.first_name as issued_to_fname, p.last_name as issued_to_lname
             FROM certificates c
             JOIN birth_records b ON c.record_id = b.birth_id
-            JOIN persons p ON b.person_id = p.person_id
+            JOIN persons p ON b.child_id = p.person_id
             LEFT JOIN towns t ON b.town_id = t.town_id
             LEFT JOIN kebeles k ON b.kebele_id = k.kebele_id
             LEFT JOIN account a1 ON c.issued_by = a1.account_id
-            LEFT JOIN account a2 ON c.issued_to = a2.account_id
             WHERE c.certificate_id = ? AND c.certificate_type = 'Birth'";
     $certificate_data = $db->getRecord($sql, [$certificate_id]);
     
@@ -113,25 +112,33 @@ if ($certificate_id > 0) {
 if ($certificate_id <= 0) {
     if ($session->isResident()) {
         // Get birth records for the resident
-        $sql = "SELECT b.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth
+        $sql = "SELECT b.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
                 FROM birth_records b
-                JOIN persons p ON b.person_id = p.person_id
+                JOIN persons p ON b.child_id = p.person_id
                 WHERE b.registered_by = ? AND b.status = 'Approved'
                 ORDER BY b.registration_date DESC";
         $birth_records = $db->getRecords($sql, [$session->getUserId()]);
-    } elseif ($session->isTownAdmin() || $session->isAdmin()) {
+    } elseif ($session->isAdmin()) {
+        // Admin sees all approved records (admin has no town_id) — 2026-12-07 fix
         // Get all approved birth records for the town
-        $sql = "SELECT b.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth
+        $sql = "SELECT b.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
                 FROM birth_records b
-                JOIN persons p ON b.person_id = p.person_id
+                JOIN persons p ON b.child_id = p.person_id
+                WHERE b.status = 'Approved'
+                ORDER BY b.registration_date DESC";
+        $birth_records = $db->getRecords($sql, []);} elseif ($session->isTownAdmin()) {
+        // Get all approved birth records for the town
+        $sql = "SELECT b.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
+                FROM birth_records b
+                JOIN persons p ON b.child_id = p.person_id
                 WHERE b.town_id = ? AND b.status = 'Approved'
                 ORDER BY b.registration_date DESC";
         $birth_records = $db->getRecords($sql, [$session->getTownId()]);
     } elseif ($session->isKebeleAdmin()) {
         // Get all approved birth records for the kebele
-        $sql = "SELECT b.*, p.fname, p.mname, p.lname, p.sex, p.date_of_birth
+        $sql = "SELECT b.*, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, p.gender, p.date_of_birth
                 FROM birth_records b
-                JOIN persons p ON b.person_id = p.person_id
+                JOIN persons p ON b.child_id = p.person_id
                 WHERE b.kebele_id = ? AND b.status = 'Approved'
                 ORDER BY b.registration_date DESC";
         $birth_records = $db->getRecords($sql, [$session->getKebeleId()]);
@@ -181,7 +188,7 @@ include_template('global_header', [
                         </tr>
                         <tr>
                             <th>Sex:</th>
-                            <td><?php echo htmlspecialchars($certificate_data['sex']); ?></td>
+                            <td><?php echo htmlspecialchars($certificate_data['gender']); ?></td>
                         </tr>
                         <tr>
                             <th>Date of Birth:</th>
@@ -281,7 +288,7 @@ include_template('global_header', [
                             <?php foreach ($birth_records as $record): ?>
                                 <tr>
                                     <td><?php echo htmlspecialchars($record['fname'] . ' ' . $record['mname'] . ' ' . $record['lname']); ?></td>
-                                    <td><?php echo htmlspecialchars($record['sex']); ?></td>
+                                    <td><?php echo htmlspecialchars($record['gender']); ?></td>
                                     <td><?php echo date('Y-m-d', strtotime($record['date_of_birth'])); ?></td>
                                     <td><?php echo date('Y-m-d', strtotime($record['registration_date'])); ?></td>
                                     <td><?php echo htmlspecialchars($record['registration_number']); ?></td>

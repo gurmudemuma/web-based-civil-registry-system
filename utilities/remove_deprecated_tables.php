@@ -7,7 +7,7 @@
  */
 
 // Include system initialization
-require_once 'includes/init.php';
+require_once __DIR__ . '/../includes/init.php';
 
 // Set page title
 $page_title = 'Remove Deprecated Tables';

@@ -1,5 +1,12 @@
 -- Database Rebuild Script for Civil Vital Registration System
 --
+-- CANONICAL SCHEMA (fixed 2026-12-07): this is the single schema for the
+-- whole system. Import this file, then db/create_missing_tables.sql
+-- (system_settings/sessions). Test seed accounts (bcrypt hashes below):
+--   admin / admin1234, town_admin / town1234,
+--   kebele_admin / kebele1234, resident / resident1234
+-- Change these passwords before any real deployment.
+--
 -- This script rebuilds the entire database structure by:
 -- 1. Dropping all existing tables
 -- 2. Creating all necessary tables with the correct structure
@@ -154,6 +161,7 @@ CREATE TABLE `persons` (
   `phone` VARCHAR(20),
   `email` VARCHAR(100),
   `created_by` INT,
+  `status` VARCHAR(20) DEFAULT 'active',
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (kebele_id) REFERENCES kebeles(kebele_id) ON DELETE SET NULL,
@@ -177,6 +185,11 @@ CREATE TABLE `birth_records` (
   `town_id` INT,
   `registered_by` INT NOT NULL,
   `approved_by` INT,
+  `verified_by` INT,
+  `verified_at` DATETIME NULL,
+  `approved_at` DATETIME NULL,
+  `rejected_by` INT,
+  `rejected_at` DATETIME NULL,
   `status` ENUM('Pending', 'Verified', 'Approved', 'Rejected') DEFAULT 'Pending',
   `rejection_reason` TEXT,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -187,7 +200,9 @@ CREATE TABLE `birth_records` (
   FOREIGN KEY (kebele_id) REFERENCES kebeles(kebele_id) ON DELETE SET NULL,
   FOREIGN KEY (town_id) REFERENCES towns(town_id) ON DELETE SET NULL,
   FOREIGN KEY (registered_by) REFERENCES account(account_id) ON DELETE RESTRICT,
-  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL
+  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (verified_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (rejected_by) REFERENCES account(account_id) ON DELETE SET NULL
 );
 
 -- Create death_records table
@@ -197,12 +212,20 @@ CREATE TABLE `death_records` (
   `date_of_death` DATE NOT NULL,
   `place_of_death` VARCHAR(100) NOT NULL,
   `cause_of_death` VARCHAR(200),
+  `informant_name` VARCHAR(100),
+  `informant_relationship` VARCHAR(50),
+  `notes` TEXT,
   `registration_date` DATE NOT NULL,
   `registration_number` VARCHAR(50) UNIQUE,
   `kebele_id` INT,
   `town_id` INT,
   `registered_by` INT NOT NULL,
   `approved_by` INT,
+  `verified_by` INT,
+  `verified_at` DATETIME NULL,
+  `approved_at` DATETIME NULL,
+  `rejected_by` INT,
+  `rejected_at` DATETIME NULL,
   `status` ENUM('Pending', 'Verified', 'Approved', 'Rejected') DEFAULT 'Pending',
   `rejection_reason` TEXT,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -211,7 +234,9 @@ CREATE TABLE `death_records` (
   FOREIGN KEY (kebele_id) REFERENCES kebeles(kebele_id) ON DELETE SET NULL,
   FOREIGN KEY (town_id) REFERENCES towns(town_id) ON DELETE SET NULL,
   FOREIGN KEY (registered_by) REFERENCES account(account_id) ON DELETE RESTRICT,
-  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL
+  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (verified_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (rejected_by) REFERENCES account(account_id) ON DELETE SET NULL
 );
 
 -- Create marriage_records table
@@ -222,12 +247,22 @@ CREATE TABLE `marriage_records` (
   `date_of_marriage` DATE NOT NULL,
   `place_of_marriage` VARCHAR(100) NOT NULL,
   `marriage_type` VARCHAR(50),
+  `witness1_name` VARCHAR(100),
+  `witness1_address` VARCHAR(200),
+  `witness2_name` VARCHAR(100),
+  `witness2_address` VARCHAR(200),
+  `notes` TEXT,
   `registration_date` DATE NOT NULL,
   `registration_number` VARCHAR(50) UNIQUE,
   `kebele_id` INT,
   `town_id` INT,
   `registered_by` INT NOT NULL,
   `approved_by` INT,
+  `verified_by` INT,
+  `verified_at` DATETIME NULL,
+  `approved_at` DATETIME NULL,
+  `rejected_by` INT,
+  `rejected_at` DATETIME NULL,
   `status` ENUM('Pending', 'Verified', 'Approved', 'Rejected') DEFAULT 'Pending',
   `rejection_reason` TEXT,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -237,7 +272,9 @@ CREATE TABLE `marriage_records` (
   FOREIGN KEY (kebele_id) REFERENCES kebeles(kebele_id) ON DELETE SET NULL,
   FOREIGN KEY (town_id) REFERENCES towns(town_id) ON DELETE SET NULL,
   FOREIGN KEY (registered_by) REFERENCES account(account_id) ON DELETE RESTRICT,
-  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL
+  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (verified_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (rejected_by) REFERENCES account(account_id) ON DELETE SET NULL
 );
 
 -- Create divorce_records table
@@ -247,14 +284,22 @@ CREATE TABLE `divorce_records` (
   `husband_id` INT NOT NULL,
   `wife_id` INT NOT NULL,
   `date_of_divorce` DATE NOT NULL,
-  `place_of_divorce` VARCHAR(100) NOT NULL,
+  `place_of_divorce` VARCHAR(100),
   `reason_for_divorce` TEXT,
+  `court_name` VARCHAR(100),
+  `court_case_number` VARCHAR(50),
+  `notes` TEXT,
   `registration_date` DATE NOT NULL,
   `registration_number` VARCHAR(50) UNIQUE,
   `kebele_id` INT,
   `town_id` INT,
   `registered_by` INT NOT NULL,
   `approved_by` INT,
+  `verified_by` INT,
+  `verified_at` DATETIME NULL,
+  `approved_at` DATETIME NULL,
+  `rejected_by` INT,
+  `rejected_at` DATETIME NULL,
   `status` ENUM('Pending', 'Verified', 'Approved', 'Rejected') DEFAULT 'Pending',
   `rejection_reason` TEXT,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -265,7 +310,9 @@ CREATE TABLE `divorce_records` (
   FOREIGN KEY (kebele_id) REFERENCES kebeles(kebele_id) ON DELETE SET NULL,
   FOREIGN KEY (town_id) REFERENCES towns(town_id) ON DELETE SET NULL,
   FOREIGN KEY (registered_by) REFERENCES account(account_id) ON DELETE RESTRICT,
-  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL
+  FOREIGN KEY (approved_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (verified_by) REFERENCES account(account_id) ON DELETE SET NULL,
+  FOREIGN KEY (rejected_by) REFERENCES account(account_id) ON DELETE SET NULL
 );
 
 -- Create certificates table
@@ -299,16 +346,16 @@ INSERT INTO `kebeles` (`kebele_name`, `town_id`) VALUES ('Kebele 04', 3);
 
 -- Insert admin account
 INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `is_active`)
-VALUES ('admin', 'admin123', 'admin', 'System', 'Administrator', 'admin@example.com', 1);
+VALUES ('admin', '$2y$12$9oL1dBdxekxspVCwQNRh1uaOOAoVdJR/Zz0oo2kySbUhd1atEjVma', 'admin', 'System', 'Administrator', 'admin@example.com', 1);
 
 -- Insert town admin account
 INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `town_id`, `is_active`)
-VALUES ('town_admin', 'town123', 'town_admin', 'Town', 'Administrator', 'town@example.com', 1, 1);
+VALUES ('town_admin', '$2y$12$KedVHsgIIDpbq5g1rXFqReJ/smRWG3WWt1PWREBJnO/wG/6fMR.VW', 'town_admin', 'Town', 'Administrator', 'town@example.com', 1, 1);
 
 -- Insert kebele admin account
 INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `kebele_id`, `town_id`, `is_active`)
-VALUES ('kebele_admin', 'kebele123', 'kebele_admin', 'Kebele', 'Administrator', 'kebele@example.com', 1, 1, 1);
+VALUES ('kebele_admin', '$2y$12$Wb4lIpth.pBcsJthD0tQ5.cVGoRWlT1m.Z8rYkh9ioZOpIRKBb9n6', 'kebele_admin', 'Kebele', 'Administrator', 'kebele@example.com', 1, 1, 1);
 
 -- Insert resident account
 INSERT INTO `account` (`username`, `password`, `user_type`, `fname`, `lname`, `email`, `kebele_id`, `town_id`, `is_active`)
-VALUES ('resident', 'resident123', 'resident', 'Sample', 'Resident', 'resident@example.com', 1, 1, 1);
+VALUES ('resident', '$2y$12$LOxhKrRBQPWpkblkpswOmebuYSYONDaCOUAXPQ6ftlK9Rtig8pIlK', 'resident', 'Sample', 'Resident', 'resident@example.com', 1, 1, 1);

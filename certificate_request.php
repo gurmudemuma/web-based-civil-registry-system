@@ -55,15 +55,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Get approved records for the current user
 if ($session->isResident()) {
     // Get birth records
-    $sql = "SELECT b.birth_id, p.fname, p.mname, p.lname, 'Birth' as record_type, b.registration_date, b.registration_number
+    $sql = "SELECT b.birth_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Birth' as record_type, b.registration_date, b.registration_number
             FROM birth_records b
-            JOIN persons p ON b.person_id = p.person_id
+            JOIN persons p ON b.child_id = p.person_id
             WHERE b.registered_by = ? AND b.status = 'Approved'
             ORDER BY b.registration_date DESC";
     $birth_records = $db->getRecords($sql, [$session->getUserId()]);
 
     // Get death records
-    $sql = "SELECT d.death_id, p.fname, p.mname, p.lname, 'Death' as record_type, d.registration_date, d.registration_number
+    $sql = "SELECT d.death_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Death' as record_type, d.registration_date, d.registration_number
             FROM death_records d
             JOIN persons p ON d.person_id = p.person_id
             WHERE d.registered_by = ? AND d.status = 'Approved'
@@ -72,7 +72,7 @@ if ($session->isResident()) {
 
     // Get marriage records
     $sql = "SELECT m.marriage_id,
-            CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
             'Marriage' as record_type, m.registration_date, m.registration_number
             FROM marriage_records m
             JOIN persons h ON m.husband_id = h.person_id
@@ -83,7 +83,7 @@ if ($session->isResident()) {
 
     // Get divorce records
     $sql = "SELECT d.divorce_id,
-            CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
             'Divorce' as record_type, d.registration_date, d.registration_number
             FROM divorce_records d
             JOIN marriage_records m ON d.marriage_id = m.marriage_id
@@ -94,15 +94,15 @@ if ($session->isResident()) {
     $divorce_records = $db->getRecords($sql, [$session->getUserId()]);
 } elseif ($session->isKebeleAdmin()) {
     // Get birth records for the kebele
-    $sql = "SELECT b.birth_id, p.fname, p.mname, p.lname, 'Birth' as record_type, b.registration_date, b.registration_number
+    $sql = "SELECT b.birth_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Birth' as record_type, b.registration_date, b.registration_number
             FROM birth_records b
-            JOIN persons p ON b.person_id = p.person_id
+            JOIN persons p ON b.child_id = p.person_id
             WHERE b.kebele_id = ? AND b.status = 'Approved'
             ORDER BY b.registration_date DESC";
     $birth_records = $db->getRecords($sql, [$session->getKebeleId()]);
 
     // Get death records for the kebele
-    $sql = "SELECT d.death_id, p.fname, p.mname, p.lname, 'Death' as record_type, d.registration_date, d.registration_number
+    $sql = "SELECT d.death_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Death' as record_type, d.registration_date, d.registration_number
             FROM death_records d
             JOIN persons p ON d.person_id = p.person_id
             WHERE d.kebele_id = ? AND d.status = 'Approved'
@@ -111,7 +111,7 @@ if ($session->isResident()) {
 
     // Get marriage records for the kebele
     $sql = "SELECT m.marriage_id,
-            CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
             'Marriage' as record_type, m.registration_date, m.registration_number
             FROM marriage_records m
             JOIN persons h ON m.husband_id = h.person_id
@@ -122,7 +122,7 @@ if ($session->isResident()) {
 
     // Get divorce records for the kebele
     $sql = "SELECT d.divorce_id,
-            CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
             'Divorce' as record_type, d.registration_date, d.registration_number
             FROM divorce_records d
             JOIN marriage_records m ON d.marriage_id = m.marriage_id
@@ -131,17 +131,56 @@ if ($session->isResident()) {
             WHERE d.kebele_id = ? AND d.status = 'Approved'
             ORDER BY d.registration_date DESC";
     $divorce_records = $db->getRecords($sql, [$session->getKebeleId()]);
-} elseif ($session->isTownAdmin() || $session->isAdmin()) {
+} elseif ($session->isAdmin()) {
+        // Admin sees all approved records (admin has no town_id) — 2026-12-07 fix
     // Get birth records for the town
-    $sql = "SELECT b.birth_id, p.fname, p.mname, p.lname, 'Birth' as record_type, b.registration_date, b.registration_number
+    $sql = "SELECT b.birth_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Birth' as record_type, b.registration_date, b.registration_number
             FROM birth_records b
-            JOIN persons p ON b.person_id = p.person_id
+            JOIN persons p ON b.child_id = p.person_id
+            WHERE b.status = 'Approved'
+            ORDER BY b.registration_date DESC";
+    $birth_records = $db->getRecords($sql, []);
+
+    // Get death records for the town
+    $sql = "SELECT d.death_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Death' as record_type, d.registration_date, d.registration_number
+            FROM death_records d
+            JOIN persons p ON d.person_id = p.person_id
+            WHERE d.status = 'Approved'
+            ORDER BY d.registration_date DESC";
+    $death_records = $db->getRecords($sql, []);
+
+    // Get marriage records for the town
+    $sql = "SELECT m.marriage_id,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
+            'Marriage' as record_type, m.registration_date, m.registration_number
+            FROM marriage_records m
+            JOIN persons h ON m.husband_id = h.person_id
+            JOIN persons w ON m.wife_id = w.person_id
+            WHERE m.status = 'Approved'
+            ORDER BY m.registration_date DESC";
+    $marriage_records = $db->getRecords($sql, []);
+
+    // Get divorce records for the town
+    $sql = "SELECT d.divorce_id,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
+            'Divorce' as record_type, d.registration_date, d.registration_number
+            FROM divorce_records d
+            JOIN marriage_records m ON d.marriage_id = m.marriage_id
+            JOIN persons h ON m.husband_id = h.person_id
+            JOIN persons w ON m.wife_id = w.person_id
+            WHERE d.status = 'Approved'
+            ORDER BY d.registration_date DESC";
+    $divorce_records = $db->getRecords($sql, []);} elseif ($session->isTownAdmin()) {
+    // Get birth records for the town
+    $sql = "SELECT b.birth_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Birth' as record_type, b.registration_date, b.registration_number
+            FROM birth_records b
+            JOIN persons p ON b.child_id = p.person_id
             WHERE b.town_id = ? AND b.status = 'Approved'
             ORDER BY b.registration_date DESC";
     $birth_records = $db->getRecords($sql, [$session->getTownId()]);
 
     // Get death records for the town
-    $sql = "SELECT d.death_id, p.fname, p.mname, p.lname, 'Death' as record_type, d.registration_date, d.registration_number
+    $sql = "SELECT d.death_id, p.first_name AS fname, p.middle_name AS mname, p.last_name AS lname, 'Death' as record_type, d.registration_date, d.registration_number
             FROM death_records d
             JOIN persons p ON d.person_id = p.person_id
             WHERE d.town_id = ? AND d.status = 'Approved'
@@ -150,7 +189,7 @@ if ($session->isResident()) {
 
     // Get marriage records for the town
     $sql = "SELECT m.marriage_id,
-            CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
             'Marriage' as record_type, m.registration_date, m.registration_number
             FROM marriage_records m
             JOIN persons h ON m.husband_id = h.person_id
@@ -161,7 +200,7 @@ if ($session->isResident()) {
 
     // Get divorce records for the town
     $sql = "SELECT d.divorce_id,
-            CONCAT(h.fname, ' ', h.mname, ' ', h.lname, ' & ', w.fname, ' ', w.mname, ' ', w.lname) as names,
+            CONCAT(h.first_name, ' ', h.middle_name, ' ', h.last_name, ' & ', w.first_name, ' ', w.middle_name, ' ', w.last_name) as names,
             'Divorce' as record_type, d.registration_date, d.registration_number
             FROM divorce_records d
             JOIN marriage_records m ON d.marriage_id = m.marriage_id

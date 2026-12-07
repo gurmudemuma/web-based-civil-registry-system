@@ -43,13 +43,20 @@ class CertificateGenerator {
             return ['error' => 'Invalid record ID'];
         }
 
-        // Check if record exists
+        // Check if record exists (canonical PK per type) and is Approved.
+        // Was: WHERE id = ? — no record table has an `id` column.
         $record_table = strtolower($type) . '_records';
-        $sql = "SELECT * FROM $record_table WHERE id = ?";
+        $pk_map = ['birth' => 'birth_id', 'death' => 'death_id',
+                   'marriage' => 'marriage_id', 'divorce' => 'divorce_id'];
+        $pk = $pk_map[strtolower($type)];
+        $sql = "SELECT * FROM $record_table WHERE $pk = ?";
         $record = $this->db->getRecord($sql, [$id]);
 
         if (!$record) {
             return ['error' => 'Record not found'];
+        }
+        if (($record['status'] ?? '') !== 'Approved') {
+            return ['error' => 'Record not found or not approved'];
         }
 
         // Check if certificate already exists
@@ -66,29 +73,31 @@ class CertificateGenerator {
         // Get current user
         $user_id = $this->session->getUserId();
 
-        // Insert certificate record
-        $sql = "INSERT INTO certificates (
-                    certificate_number,
-                    certificate_type,
-                    record_id,
-                    issued_date,
-                    issued_by,
-                    status
-                ) VALUES (?, ?, ?, NOW(), ?, 'issued')";
-
-        $params = [
-            $certificate_number,
-            ucfirst($type),
-            $id,
-            $user_id
-        ];
+        // Insert certificate record. issued_to is the person the certificate
+        // is issued to (child / deceased / husband). Was: raw SQL passed to
+        // Database::insert() (which expects table+data), column `issued_date`
+        // (canonical: issue_date), status 'issued', and no issued_to.
+        $issued_to_map = ['birth' => 'child_id', 'death' => 'person_id',
+                          'marriage' => 'husband_id', 'divorce' => 'husband_id'];
+        $issued_to = $record[$issued_to_map[strtolower($type)]] ?? null;
+        if (!$issued_to) {
+            return ['error' => 'Failed to generate certificate - no recipient person'];
+        }
 
         try {
-            $certificate_id = $this->db->insert($sql, $params);
+            $certificate_id = $this->db->insert('certificates', [
+                'certificate_number' => $certificate_number,
+                'certificate_type' => ucfirst($type),
+                'record_id' => $id,
+                'issue_date' => date('Y-m-d'),
+                'issued_by' => $user_id,
+                'issued_to' => $issued_to,
+                'status' => 'Issued',
+            ]);
 
             if (!$certificate_id) {
                 // Log detailed error information
-                error_log("Certificate generation failed: SQL: $sql, Params: " . json_encode($params));
+                error_log("Certificate generation failed for $type record #$id");
                 return ['error' => 'Failed to generate certificate - Database error'];
             }
 
@@ -133,7 +142,7 @@ class CertificateGenerator {
                        u.username as issued_by_username,
                        CONCAT(u.fname, ' ', u.lname) as issued_by_name
                 FROM certificates c
-                LEFT JOIN accounts u ON c.issued_by = u.account_id
+                LEFT JOIN account u ON c.issued_by = u.account_id
                 WHERE c.certificate_id = ?";
 
         $certificate = $this->db->getRecord($sql, [$certificate_id]);
@@ -142,17 +151,65 @@ class CertificateGenerator {
             return ['error' => 'Certificate not found'];
         }
 
-        // Get record data based on certificate type
+        // Get record data based on certificate type (canonical PK), then
+        // enrich it with the person names the renderers expect (child_*,
+        // father_*/mother_*, deceased_*, groom_*/bride_*, husband_*/wife_*).
+        // Raw record rows carry only person ids, so the renderers printed
+        // empty names before this fix.
         $record_table = strtolower($certificate['certificate_type']) . '_records';
-        $sql = "SELECT * FROM $record_table WHERE id = ?";
+        $pk_map = ['birth' => 'birth_id', 'death' => 'death_id',
+                   'marriage' => 'marriage_id', 'divorce' => 'divorce_id'];
+        $pk = $pk_map[strtolower($certificate['certificate_type'])] ?? 'birth_id';
+        $sql = "SELECT * FROM $record_table WHERE $pk = ?";
         $record = $this->db->getRecord($sql, [$certificate['record_id']]);
 
         if (!$record) {
             return ['error' => 'Associated record not found'];
         }
 
+        $person = function ($pid) {
+            $blank = ['first_name' => '', 'middle_name' => '', 'last_name' => '',
+                      'gender' => '', 'date_of_birth' => null, 'nationality' => ''];
+            if (!$pid) return $blank;
+            $r = $this->db->getRecord("SELECT first_name, middle_name, last_name, gender, date_of_birth, nationality FROM persons WHERE person_id = ?", [$pid]);
+            return $r ?: $blank;
+        };
+        $ctype = strtolower($certificate['certificate_type']);
+        if ($ctype === 'birth') {
+            $c = $person($record['child_id'] ?? null);
+            $f = $person($record['father_id'] ?? null);
+            $m = $person($record['mother_id'] ?? null);
+            $record['child_fname'] = $c['first_name']; $record['child_mname'] = $c['middle_name']; $record['child_lname'] = $c['last_name'];
+            $record['gender'] = $c['gender'];
+            $record['father_fname'] = $f['first_name']; $record['father_lname'] = $f['last_name'];
+            $record['mother_fname'] = $m['first_name']; $record['mother_lname'] = $m['last_name'];
+        } elseif ($ctype === 'death') {
+            $d = $person($record['person_id'] ?? null);
+            $record['deceased_fname'] = $d['first_name']; $record['deceased_mname'] = $d['middle_name']; $record['deceased_lname'] = $d['last_name'];
+            $record['gender'] = $d['gender'];
+            $record['age_at_death'] = ($d['date_of_birth'] && ($record['date_of_death'] ?? null))
+                ? (int) floor((strtotime($record['date_of_death']) - strtotime($d['date_of_birth'])) / 31557600) : '';
+        } elseif ($ctype === 'marriage') {
+            $h = $person($record['husband_id'] ?? null);
+            $w = $person($record['wife_id'] ?? null);
+            $record['groom_fname'] = $h['first_name']; $record['groom_mname'] = $h['middle_name']; $record['groom_lname'] = $h['last_name'];
+            $record['bride_fname'] = $w['first_name']; $record['bride_mname'] = $w['middle_name']; $record['bride_lname'] = $w['last_name'];
+            $record['husband_fname'] = $h['first_name']; $record['husband_mname'] = $h['middle_name']; $record['husband_lname'] = $h['last_name'];
+            $record['wife_fname'] = $w['first_name']; $record['wife_mname'] = $w['middle_name']; $record['wife_lname'] = $w['last_name'];
+        } elseif ($ctype === 'divorce') {
+            $h = $person($record['husband_id'] ?? null);
+            $w = $person($record['wife_id'] ?? null);
+            $record['husband_fname'] = $h['first_name']; $record['husband_mname'] = $h['middle_name']; $record['husband_lname'] = $h['last_name'];
+            $record['wife_fname'] = $w['first_name']; $record['wife_mname'] = $w['middle_name']; $record['wife_lname'] = $w['last_name'];
+            $record['grounds_for_divorce'] = $record['reason_for_divorce'] ?? '';
+            $record['place_of_divorce'] = $record['place_of_divorce'] ?? '';
+            $mr = $this->db->getRecord("SELECT date_of_marriage FROM marriage_records WHERE marriage_id = ?", [$record['marriage_id'] ?? 0]);
+            $record['date_of_marriage'] = $mr['date_of_marriage'] ?? '';
+        }
+
         // Combine certificate and record data
         $certificate['record'] = $record;
+        $certificate['issued_date'] = $certificate['issue_date'] ?? null; // renderer key
 
         return $certificate;
     }

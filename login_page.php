@@ -52,7 +52,7 @@ if (isset($_GET['msg'])) {
 // Process login form
 if ($_SERVER["REQUEST_METHOD"] == "POST" && $db->isConnected()) {
     // Verify CSRF token
-    if (isset($_POST['csrf_token']) && !$security->verifyCsrfToken($_POST['csrf_token'])) {
+    if (!isset($_POST['csrf_token']) || !$security->verifyCsrfToken($_POST['csrf_token'])) {
         $error = "Invalid form submission. Please try again.";
         log_security_event("Invalid CSRF token in login form", 'warning');
     } else {

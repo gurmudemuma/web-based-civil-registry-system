@@ -89,11 +89,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Get certificate data
 if ($certificate_id > 0) {
-    $sql = "SELECT c.*, d.*, m.marriage_date, m.marriage_place, m.marriage_type, m.registration_number as marriage_reg_number,
-            h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname, 
-            h.date_of_birth as husband_dob, h.nationality as husband_nationality, h.photo as husband_photo,
-            w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname, 
-            w.date_of_birth as wife_dob, w.nationality as wife_nationality, w.photo as wife_photo,
+    $sql = "SELECT c.*, d.*, d.date_of_divorce AS divorce_date, m.date_of_marriage AS marriage_date, m.place_of_marriage AS marriage_place, m.marriage_type, m.registration_number as marriage_reg_number,
+            h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname, 
+            h.date_of_birth as husband_dob, h.nationality as husband_nationality, NULL AS husband_photo,
+            w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname, 
+            w.date_of_birth as wife_dob, w.nationality as wife_nationality, NULL AS wife_photo,
             t.town_name, k.kebele_name,
             a1.fname as issued_by_fname, a1.lname as issued_by_lname
             FROM certificates c
@@ -116,9 +116,10 @@ if ($certificate_id > 0) {
 if ($certificate_id <= 0) {
     if ($session->isResident()) {
         // Get divorce records for the resident
-        $sql = "SELECT d.*, m.marriage_date,
-                h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname,
-                w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname
+        $sql = "SELECT d.*, m.date_of_marriage,
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date, d.date_of_divorce AS divorce_date
                 FROM divorce_records d
                 JOIN marriage_records m ON d.marriage_id = m.marriage_id
                 JOIN persons h ON m.husband_id = h.person_id
@@ -126,11 +127,25 @@ if ($certificate_id <= 0) {
                 WHERE d.registered_by = ? AND d.status = 'Approved'
                 ORDER BY d.registration_date DESC";
         $divorce_records = $db->getRecords($sql, [$session->getUserId()]);
-    } elseif ($session->isTownAdmin() || $session->isAdmin()) {
+    } elseif ($session->isAdmin()) {
+        // Admin sees all approved records (admin has no town_id) — 2026-12-07 fix
         // Get all approved divorce records for the town
-        $sql = "SELECT d.*, m.marriage_date,
-                h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname,
-                w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname
+        $sql = "SELECT d.*, m.date_of_marriage,
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date, d.date_of_divorce AS divorce_date
+                FROM divorce_records d
+                JOIN marriage_records m ON d.marriage_id = m.marriage_id
+                JOIN persons h ON m.husband_id = h.person_id
+                JOIN persons w ON m.wife_id = w.person_id
+                WHERE d.status = 'Approved'
+                ORDER BY d.registration_date DESC";
+        $divorce_records = $db->getRecords($sql, []);} elseif ($session->isTownAdmin()) {
+        // Get all approved divorce records for the town
+        $sql = "SELECT d.*, m.date_of_marriage,
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date, d.date_of_divorce AS divorce_date
                 FROM divorce_records d
                 JOIN marriage_records m ON d.marriage_id = m.marriage_id
                 JOIN persons h ON m.husband_id = h.person_id
@@ -140,9 +155,10 @@ if ($certificate_id <= 0) {
         $divorce_records = $db->getRecords($sql, [$session->getTownId()]);
     } elseif ($session->isKebeleAdmin()) {
         // Get all approved divorce records for the kebele
-        $sql = "SELECT d.*, m.marriage_date,
-                h.fname as husband_fname, h.mname as husband_mname, h.lname as husband_lname,
-                w.fname as wife_fname, w.mname as wife_mname, w.lname as wife_lname
+        $sql = "SELECT d.*, m.date_of_marriage,
+                h.first_name as husband_fname, h.middle_name as husband_mname, h.last_name as husband_lname,
+                w.first_name as wife_fname, w.middle_name as wife_mname, w.last_name as wife_lname,
+                m.date_of_marriage AS marriage_date, d.date_of_divorce AS divorce_date
                 FROM divorce_records d
                 JOIN marriage_records m ON d.marriage_id = m.marriage_id
                 JOIN persons h ON m.husband_id = h.person_id

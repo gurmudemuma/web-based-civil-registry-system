@@ -90,10 +90,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Get certificate requests for the kebele
 $sql = "SELECT cr.*, 
         CASE
-            WHEN cr.certificate_type = 'birth' THEN CONCAT(p1.fname, ' ', p1.mname, ' ', p1.lname)
-            WHEN cr.certificate_type = 'death' THEN CONCAT(p2.fname, ' ', p2.mname, ' ', p2.lname)
-            WHEN cr.certificate_type = 'marriage' THEN CONCAT(p3.fname, ' ', p3.mname, ' ', p3.lname, ' & ', p4.fname, ' ', p4.mname, ' ', p4.lname)
-            WHEN cr.certificate_type = 'divorce' THEN CONCAT(p5.fname, ' ', p5.mname, ' ', p5.lname, ' & ', p6.fname, ' ', p6.mname, ' ', p6.lname)
+            WHEN cr.certificate_type = 'birth' THEN CONCAT(p1.first_name, ' ', p1.middle_name, ' ', p1.last_name)
+            WHEN cr.certificate_type = 'death' THEN CONCAT(p2.first_name, ' ', p2.middle_name, ' ', p2.last_name)
+            WHEN cr.certificate_type = 'marriage' THEN CONCAT(p3.first_name, ' ', p3.middle_name, ' ', p3.last_name, ' & ', p4.first_name, ' ', p4.middle_name, ' ', p4.last_name)
+            WHEN cr.certificate_type = 'divorce' THEN CONCAT(p5.first_name, ' ', p5.middle_name, ' ', p5.last_name, ' & ', p6.first_name, ' ', p6.middle_name, ' ', p6.last_name)
         END as name_display,
         a.username as requester_username,
         CONCAT(a.fname, ' ', a.lname) as requester_name
@@ -102,14 +102,14 @@ $sql = "SELECT cr.*,
         LEFT JOIN death_records d ON cr.certificate_type = 'death' AND cr.record_id = d.death_id
         LEFT JOIN marriage_records m ON cr.certificate_type = 'marriage' AND cr.record_id = m.marriage_id
         LEFT JOIN divorce_records dv ON cr.certificate_type = 'divorce' AND cr.record_id = dv.divorce_id
-        LEFT JOIN persons p1 ON cr.certificate_type = 'birth' AND b.person_id = p1.person_id
+        LEFT JOIN persons p1 ON cr.certificate_type = 'birth' AND b.child_id = p1.person_id
         LEFT JOIN persons p2 ON cr.certificate_type = 'death' AND d.person_id = p2.person_id
         LEFT JOIN persons p3 ON cr.certificate_type = 'marriage' AND m.husband_id = p3.person_id
         LEFT JOIN persons p4 ON cr.certificate_type = 'marriage' AND m.wife_id = p4.person_id
         LEFT JOIN marriage_records m2 ON dv.marriage_id = m2.marriage_id
         LEFT JOIN persons p5 ON cr.certificate_type = 'divorce' AND m2.husband_id = p5.person_id
         LEFT JOIN persons p6 ON cr.certificate_type = 'divorce' AND m2.wife_id = p6.person_id
-        LEFT JOIN accounts a ON cr.requested_by = a.account_id
+        LEFT JOIN account a ON cr.requested_by = a.account_id
         WHERE b.kebele_id = ? OR d.kebele_id = ? OR m.kebele_id = ? OR dv.kebele_id = ?
         ORDER BY cr.request_date DESC";
 

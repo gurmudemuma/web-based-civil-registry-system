@@ -132,7 +132,6 @@ include_template('global_header', [
         <div class="btn-group mr-2">
             <a href="system_test.php" class="btn btn-sm btn-outline-secondary">Run System Test</a>
             <a href="security_fixes.php" class="btn btn-sm btn-outline-secondary">Security Fixes</a>
-            <a href="rebuild_all_db.php" class="btn btn-sm btn-outline-secondary">Rebuild Database</a>
         </div>
     </div>
 </div>

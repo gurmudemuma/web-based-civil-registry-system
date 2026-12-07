@@ -253,6 +253,22 @@ class Database {
         }
     }
 
+    // Execute a statement and return the affected row count (int), or false on error.
+    // Used by verify/approve/reject handlers so a 0-row update is never
+    // reported as a success. (Added 2026-12-07 fix.)
+    public function execute($sql, $params = []) {
+        $stmt = $this->query($sql, $params);
+        if ($stmt === false) {
+            return false;
+        }
+        return $stmt->rowCount();
+    }
+
+    // Last insert id of the current connection (used by certificate pages)
+    public function lastInsertId() {
+        return $this->isConnected() ? $this->connection->lastInsertId() : false;
+    }
+
     // Get a single record
     public function getRecord($sql, $params = []) {
         $stmt = $this->query($sql, $params);

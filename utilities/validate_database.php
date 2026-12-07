@@ -8,7 +8,7 @@
  */
 
 // Include system initialization
-require_once 'includes/init.php';
+require_once __DIR__ . '/../includes/init.php';
 
 // Set page title
 $page_title = 'Database Validation';
@@ -135,7 +135,7 @@ if ($db_connected) {
                 <div class="alert alert-danger">
                     <strong>Database Connection Error</strong>
                     <p>Cannot connect to the database. Please check your database configuration.</p>
-                    <a href="db_rebuild.php" class="btn btn-primary mt-2">Fix Database Issues</a>
+                    <a href="../db_rebuild.php" class="btn btn-primary mt-2">Fix Database Issues</a>
                 </div>
             <?php else: ?>
                 
@@ -152,7 +152,7 @@ if ($db_connected) {
                         <?php else: ?>
                             <div class="alert alert-warning mb-0">
                                 <i class="fa fa-exclamation-triangle"></i> Database structure has issues that need to be addressed.
-                                <a href="db_rebuild.php" class="btn btn-primary btn-sm ml-3">Rebuild Database</a>
+                                <a href="../db_rebuild.php" class="btn btn-primary btn-sm ml-3">Rebuild Database</a>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -239,17 +239,17 @@ if ($db_connected) {
                     <div class="card-body">
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <a href="db_rebuild.php" class="btn btn-primary btn-block">
+                                <a href="../db_rebuild.php" class="btn btn-primary btn-block">
                                     <i class="fa fa-database"></i> Rebuild Database
                                 </a>
                             </div>
                             <div class="col-md-4 mb-3">
-                                <a href="db_backup.php" class="btn btn-info btn-block">
+                                <a href="../db_backup.php" class="btn btn-info btn-block">
                                     <i class="fa fa-download"></i> Backup Database
                                 </a>
                             </div>
                             <div class="col-md-4 mb-3">
-                                <a href="system_test.php" class="btn btn-secondary btn-block">
+                                <a href="../system_test.php" class="btn btn-secondary btn-block">
                                     <i class="fa fa-check-square"></i> Run System Test
                                 </a>
                             </div>

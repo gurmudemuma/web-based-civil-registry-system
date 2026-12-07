@@ -218,7 +218,7 @@ include_template('global_header', [
                                             </span>
                                         </td>
                                         <td>
-                                            <a href="view_birth_record.php?id=<?php echo $record['child_id']; ?>" class="btn btn-sm btn-info">
+                                            <a href="view_birth_record.php?id=<?php echo $record['birth_id']; ?>" class="btn btn-sm btn-info">
                                                 <i class="fa fa-eye"></i> View
                                             </a>
                                         </td>
@@ -237,7 +237,7 @@ include_template('global_header', [
                                             </span>
                                         </td>
                                         <td>
-                                            <a href="view_death_record.php?id=<?php echo $record['registration_number']; ?>" class="btn btn-sm btn-info">
+                                            <a href="view_death_record.php?id=<?php echo $record['death_id']; ?>" class="btn btn-sm btn-info">
                                                 <i class="fa fa-eye"></i> View
                                             </a>
                                         </td>
@@ -256,7 +256,7 @@ include_template('global_header', [
                                             </span>
                                         </td>
                                         <td>
-                                            <a href="view_marriage_record.php?id=<?php echo $record['registration_number']; ?>" class="btn btn-sm btn-info">
+                                            <a href="view_marriage_record.php?id=<?php echo $record['marriage_id']; ?>" class="btn btn-sm btn-info">
                                                 <i class="fa fa-eye"></i> View
                                             </a>
                                         </td>

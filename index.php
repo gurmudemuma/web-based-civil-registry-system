@@ -67,22 +67,22 @@ include_template('global_header', [
                         <h5>Quick Registration Links:</h5>
                     </div>
                     <div class="col-md-3">
-                        <a href="birth_registration.php" class="btn btn-outline-primary btn-block">
+                        <a href="birth_registration_form.php" class="btn btn-outline-primary btn-block">
                             <i class="fa fa-child"></i> Birth Registration
                         </a>
                     </div>
                     <div class="col-md-3">
-                        <a href="death_registration.php" class="btn btn-outline-danger btn-block">
+                        <a href="death_registration_form.php" class="btn btn-outline-danger btn-block">
                             <i class="fa fa-plus-square"></i> Death Registration
                         </a>
                     </div>
                     <div class="col-md-3">
-                        <a href="marriage_registration.php" class="btn btn-outline-success btn-block">
+                        <a href="marriage_registration_form.php" class="btn btn-outline-success btn-block">
                             <i class="fa fa-heart"></i> Marriage Registration
                         </a>
                     </div>
                     <div class="col-md-3">
-                        <a href="divorce_registration.php" class="btn btn-outline-warning btn-block">
+                        <a href="divorce_registration_form.php" class="btn btn-outline-warning btn-block">
                             <i class="fa fa-chain-broken"></i> Divorce Registration
                         </a>
                     </div>
@@ -115,7 +115,7 @@ include_template('global_header', [
                 <div class="card-footer bg-white border-0 text-center">
                     <?php if ($session->isLoggedIn()): ?>
                         <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
-                            <a href="birth_registration.php" class="btn btn-outline-primary">Register Birth</a>
+                            <a href="birth_registration_form.php" class="btn btn-outline-primary">Register Birth</a>
                         <?php else: ?>
                             <a href="birth_registration_form.php" class="btn btn-outline-primary">Register Birth</a>
                         <?php endif; ?>
@@ -136,7 +136,7 @@ include_template('global_header', [
                 <div class="card-footer bg-white border-0 text-center">
                     <?php if ($session->isLoggedIn()): ?>
                         <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
-                            <a href="death_registration.php" class="btn btn-outline-danger">Register Death</a>
+                            <a href="death_registration_form.php" class="btn btn-outline-danger">Register Death</a>
                         <?php else: ?>
                             <a href="death_registration_form.php" class="btn btn-outline-danger">Register Death</a>
                         <?php endif; ?>
@@ -157,7 +157,7 @@ include_template('global_header', [
                 <div class="card-footer bg-white border-0 text-center">
                     <?php if ($session->isLoggedIn()): ?>
                         <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
-                            <a href="marriage_registration.php" class="btn btn-outline-success">Register Marriage</a>
+                            <a href="marriage_registration_form.php" class="btn btn-outline-success">Register Marriage</a>
                         <?php else: ?>
                             <a href="marriage_registration_form.php" class="btn btn-outline-success">Register Marriage</a>
                         <?php endif; ?>
@@ -178,7 +178,7 @@ include_template('global_header', [
                 <div class="card-footer bg-white border-0 text-center">
                     <?php if ($session->isLoggedIn()): ?>
                         <?php if ($session->isAdmin() || $session->isTownAdmin() || $session->isKebeleAdmin()): ?>
-                            <a href="divorce_registration.php" class="btn btn-outline-warning">Register Divorce</a>
+                            <a href="divorce_registration_form.php" class="btn btn-outline-warning">Register Divorce</a>
                         <?php else: ?>
                             <a href="divorce_registration_form.php" class="btn btn-outline-warning">Register Divorce</a>
                         <?php endif; ?>

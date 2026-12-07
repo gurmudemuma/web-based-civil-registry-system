@@ -295,22 +295,22 @@ include_template('global_header', [
     <div class="card-body">
         <div class="row">
             <div class="col-md-3">
-                <a href="birth_registration.php" class="btn btn-primary btn-block mb-3">
+                <a href="birth_registration_form.php" class="btn btn-primary btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Birth Registration
                 </a>
             </div>
             <div class="col-md-3">
-                <a href="death_registration.php" class="btn btn-danger btn-block mb-3">
+                <a href="death_registration_form.php" class="btn btn-danger btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Death Registration
                 </a>
             </div>
             <div class="col-md-3">
-                <a href="marriage_registration.php" class="btn btn-success btn-block mb-3">
+                <a href="marriage_registration_form.php" class="btn btn-success btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Marriage Registration
                 </a>
             </div>
             <div class="col-md-3">
-                <a href="divorce_registration.php" class="btn btn-warning btn-block mb-3">
+                <a href="divorce_registration_form.php" class="btn btn-warning btn-block mb-3">
                     <i class="fa fa-plus-circle"></i> New Divorce Registration
                 </a>
             </div>

@@ -28,17 +28,17 @@ if ($session->isResident()) {
     // Get certificates where the user is the recipient or requester
     $sql = "SELECT c.*,
             CASE
-                WHEN c.certificate_type = 'Birth' THEN CONCAT(p1.fname, ' ', p1.mname, ' ', p1.lname)
-                WHEN c.certificate_type = 'Death' THEN CONCAT(p2.fname, ' ', p2.mname, ' ', p2.lname)
-                WHEN c.certificate_type = 'Marriage' THEN CONCAT(p3.fname, ' ', p3.mname, ' ', p3.lname, ' & ', p4.fname, ' ', p4.mname, ' ', p4.lname)
-                WHEN c.certificate_type = 'Divorce' THEN CONCAT(p5.fname, ' ', p5.mname, ' ', p5.lname, ' & ', p6.fname, ' ', p6.mname, ' ', p6.lname)
+                WHEN c.certificate_type = 'Birth' THEN CONCAT(p1.first_name, ' ', p1.middle_name, ' ', p1.last_name)
+                WHEN c.certificate_type = 'Death' THEN CONCAT(p2.first_name, ' ', p2.middle_name, ' ', p2.last_name)
+                WHEN c.certificate_type = 'Marriage' THEN CONCAT(p3.first_name, ' ', p3.middle_name, ' ', p3.last_name, ' & ', p4.first_name, ' ', p4.middle_name, ' ', p4.last_name)
+                WHEN c.certificate_type = 'Divorce' THEN CONCAT(p5.first_name, ' ', p5.middle_name, ' ', p5.last_name, ' & ', p6.first_name, ' ', p6.middle_name, ' ', p6.last_name)
             END as name_display
             FROM certificates c
             LEFT JOIN birth_records b ON c.certificate_type = 'Birth' AND c.record_id = b.birth_id
             LEFT JOIN death_records d ON c.certificate_type = 'Death' AND c.record_id = d.death_id
             LEFT JOIN marriage_records m ON c.certificate_type = 'Marriage' AND c.record_id = m.marriage_id
             LEFT JOIN divorce_records dv ON c.certificate_type = 'Divorce' AND c.record_id = dv.divorce_id
-            LEFT JOIN persons p1 ON c.certificate_type = 'Birth' AND b.person_id = p1.person_id
+            LEFT JOIN persons p1 ON c.certificate_type = 'Birth' AND b.child_id = p1.person_id
             LEFT JOIN persons p2 ON c.certificate_type = 'Death' AND d.person_id = p2.person_id
             LEFT JOIN persons p3 ON c.certificate_type = 'Marriage' AND m.husband_id = p3.person_id
             LEFT JOIN persons p4 ON c.certificate_type = 'Marriage' AND m.wife_id = p4.person_id
@@ -52,17 +52,17 @@ if ($session->isResident()) {
     // Get certificates for the kebele
     $sql = "SELECT c.*,
             CASE
-                WHEN c.certificate_type = 'Birth' THEN CONCAT(p1.fname, ' ', p1.mname, ' ', p1.lname)
-                WHEN c.certificate_type = 'Death' THEN CONCAT(p2.fname, ' ', p2.mname, ' ', p2.lname)
-                WHEN c.certificate_type = 'Marriage' THEN CONCAT(p3.fname, ' ', p3.mname, ' ', p3.lname, ' & ', p4.fname, ' ', p4.mname, ' ', p4.lname)
-                WHEN c.certificate_type = 'Divorce' THEN CONCAT(p5.fname, ' ', p5.mname, ' ', p5.lname, ' & ', p6.fname, ' ', p6.mname, ' ', p6.lname)
+                WHEN c.certificate_type = 'Birth' THEN CONCAT(p1.first_name, ' ', p1.middle_name, ' ', p1.last_name)
+                WHEN c.certificate_type = 'Death' THEN CONCAT(p2.first_name, ' ', p2.middle_name, ' ', p2.last_name)
+                WHEN c.certificate_type = 'Marriage' THEN CONCAT(p3.first_name, ' ', p3.middle_name, ' ', p3.last_name, ' & ', p4.first_name, ' ', p4.middle_name, ' ', p4.last_name)
+                WHEN c.certificate_type = 'Divorce' THEN CONCAT(p5.first_name, ' ', p5.middle_name, ' ', p5.last_name, ' & ', p6.first_name, ' ', p6.middle_name, ' ', p6.last_name)
             END as name_display
             FROM certificates c
             LEFT JOIN birth_records b ON c.certificate_type = 'Birth' AND c.record_id = b.birth_id
             LEFT JOIN death_records d ON c.certificate_type = 'Death' AND c.record_id = d.death_id
             LEFT JOIN marriage_records m ON c.certificate_type = 'Marriage' AND c.record_id = m.marriage_id
             LEFT JOIN divorce_records dv ON c.certificate_type = 'Divorce' AND c.record_id = dv.divorce_id
-            LEFT JOIN persons p1 ON c.certificate_type = 'Birth' AND b.person_id = p1.person_id
+            LEFT JOIN persons p1 ON c.certificate_type = 'Birth' AND b.child_id = p1.person_id
             LEFT JOIN persons p2 ON c.certificate_type = 'Death' AND d.person_id = p2.person_id
             LEFT JOIN persons p3 ON c.certificate_type = 'Marriage' AND m.husband_id = p3.person_id
             LEFT JOIN persons p4 ON c.certificate_type = 'Marriage' AND m.wife_id = p4.person_id
@@ -81,17 +81,17 @@ if ($session->isResident()) {
     // Get all certificates for the town
     $sql = "SELECT c.*,
             CASE
-                WHEN c.certificate_type = 'Birth' THEN CONCAT(p1.fname, ' ', p1.mname, ' ', p1.lname)
-                WHEN c.certificate_type = 'Death' THEN CONCAT(p2.fname, ' ', p2.mname, ' ', p2.lname)
-                WHEN c.certificate_type = 'Marriage' THEN CONCAT(p3.fname, ' ', p3.mname, ' ', p3.lname, ' & ', p4.fname, ' ', p4.mname, ' ', p4.lname)
-                WHEN c.certificate_type = 'Divorce' THEN CONCAT(p5.fname, ' ', p5.mname, ' ', p5.lname, ' & ', p6.fname, ' ', p6.mname, ' ', p6.lname)
+                WHEN c.certificate_type = 'Birth' THEN CONCAT(p1.first_name, ' ', p1.middle_name, ' ', p1.last_name)
+                WHEN c.certificate_type = 'Death' THEN CONCAT(p2.first_name, ' ', p2.middle_name, ' ', p2.last_name)
+                WHEN c.certificate_type = 'Marriage' THEN CONCAT(p3.first_name, ' ', p3.middle_name, ' ', p3.last_name, ' & ', p4.first_name, ' ', p4.middle_name, ' ', p4.last_name)
+                WHEN c.certificate_type = 'Divorce' THEN CONCAT(p5.first_name, ' ', p5.middle_name, ' ', p5.last_name, ' & ', p6.first_name, ' ', p6.middle_name, ' ', p6.last_name)
             END as name_display
             FROM certificates c
             LEFT JOIN birth_records b ON c.certificate_type = 'Birth' AND c.record_id = b.birth_id
             LEFT JOIN death_records d ON c.certificate_type = 'Death' AND c.record_id = d.death_id
             LEFT JOIN marriage_records m ON c.certificate_type = 'Marriage' AND c.record_id = m.marriage_id
             LEFT JOIN divorce_records dv ON c.certificate_type = 'Divorce' AND c.record_id = dv.divorce_id
-            LEFT JOIN persons p1 ON c.certificate_type = 'Birth' AND b.person_id = p1.person_id
+            LEFT JOIN persons p1 ON c.certificate_type = 'Birth' AND b.child_id = p1.person_id
             LEFT JOIN persons p2 ON c.certificate_type = 'Death' AND d.person_id = p2.person_id
             LEFT JOIN persons p3 ON c.certificate_type = 'Marriage' AND m.husband_id = p3.person_id
             LEFT JOIN persons p4 ON c.certificate_type = 'Marriage' AND m.wife_id = p4.person_id

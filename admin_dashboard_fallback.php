@@ -130,7 +130,7 @@ try {
             <div class="col-md-12">
                 <div class="alert alert-warning">
                     <strong>Notice:</strong> You are viewing the fallback dashboard. The template system may have encountered an error.
-                    <a href="fix_login_issues.php" class="alert-link">Click here to fix system issues</a>.
+                    Please contact the administrator if system issues persist.
                 </div>
             </div>
         </div>
@@ -232,11 +232,6 @@ try {
                     </div>
                     <div class="card-body">
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <a href="fix_login_issues.php" class="btn btn-lg btn-block btn-warning">
-                                    <i class="fa fa-wrench"></i> Fix Login Issues
-                                </a>
-                            </div>
                             <div class="col-md-6 mb-3">
                                 <a href="db_rebuild.php" class="btn btn-lg btn-block btn-danger">
                                     <i class="fa fa-database"></i> Rebuild Database
